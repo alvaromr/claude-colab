@@ -4,13 +4,18 @@ import { markBusy, say, sentLine } from './messages'
 import { bubble, onPane, PANE, TITLE } from './pane'
 import { checkServer } from './server'
 import { start } from './session'
-import { isNativeWindows, MARK, readColors, readLink, readLog, T, unattended } from './state'
+import { type Engine, isNativeWindows, MARK, readColors, readLink, readLog, T, unattended } from './state'
 import { type Input, onTools, toolName } from './tools'
 
 // The number a received message carries into the conversation, after the mark: its line in the log, which its row is
 // drawn from.
 const NUMBERED = new RegExp(`${MARK.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}#(\\d+)`)
 const SAY = toolName('say')
+
+/** The line of the log a row of the room's draws, by its number: none the log no longer holds (a resumed session). */
+async function loggedLine($: Engine, text: string) {
+  return (await readLog($)).find(one => one.n === Number(NUMBERED.exec(text)?.[1]))
+}
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
@@ -66,11 +71,8 @@ export const register: Register = on => {
   // Each message of the room shows once in the conversation, boxed in its author's color, in the row that brought
   // it: a received one in its inbox row, one sent in the row of the /colab or the say call that sent it.
   on('ui.render', { component: 'UserMessage' }, async ($, e, next) => {
-    if (e.props.isExpanded) return next(e)
-    const n = e.props.origin.kind === 'peer' ? Number(NUMBERED.exec(e.props.text)?.[1]) : NaN
-    const line = (await readLog($)).find(one => one.n === n)
+    const line = e.props.isExpanded || e.props.origin.kind !== 'peer' ? undefined : await loggedLine($, e.props.text)
 
-    // One the log no longer holds (a resumed session) is left to the engine.
     return line === undefined ? next(e) : bubble($, e, line, await readColors($))
   })
 

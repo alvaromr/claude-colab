@@ -134,6 +134,19 @@ test('a row that is not a message of the room is left to the engine', async ($, 
   await ui.unmount()
 })
 
+test('a message the log no longer holds, as in a resumed session, is left to the engine', async ($, on) => {
+  on('state.get', (_, e, next) => (e.key in SEEDED ? { value: { value: SEEDED[e.key], version: 1 } } : next(e)))
+  on('ui.render', ($, e) => {
+    const { Text } = $.ui.resolve(e)
+
+    return <Text>engine</Text>
+  })
+  const ui = await $.ui.mount({ ...userRow('[colab] #9 · Bob te escribe…\n\nantes', 'peer'), surface: 'terminal' })
+
+  expect(await ui.find({ type: 'Text', text: 'engine' })).toBeDefined()
+  await ui.unmount()
+})
+
 test('the room is told when this session’s Claude starts and ends a turn, a subagent’s aside', async ($, on) => {
   const { connect, clock } = await linkedAna($, on, ['Ana', 'Bob'])
   const marks = () => connect.asked.filter(one => one.op === 'busy').map(one => one.body.busy)
