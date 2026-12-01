@@ -22,9 +22,10 @@ test('every action of the pane is a tool too, refused while nothing is linked', 
   expect(left.result).toMatch(/You were in no room/)
 })
 
-// A tool as the start registers it, its words known by a piece of them.
+// A tool as the start registers it, by its title and its words, known by a piece of them.
 const spec = (
   name: string,
+  title: string,
   about: string,
   isDeferred: boolean,
   properties = {},
@@ -32,6 +33,7 @@ const spec = (
   traits = {},
 ) => ({
   name,
+  title,
   description: expect.stringContaining(about),
   inputSchema: { type: 'object', properties, required },
   isDeferred,
@@ -58,10 +60,11 @@ async function registeredTools($: Parameters<TestBody>[0], on: Parameters<TestBo
   return registered
 }
 
-test('the start registers every tool with its words, schema and traits; only say is in front, the rest deferred', async ($, on) => {
+test('the start registers every tool with its title, words, schema and traits; only say is in front, the rest deferred', async ($, on) => {
   expect(await registeredTools($, on)).toEqual([
     spec(
       'say',
+      'Say in the room',
       'Writes a message in the colab room',
       false,
       {
@@ -70,14 +73,15 @@ test('the start registers every tool with its words, schema and traits; only say
       },
       ['text'],
     ),
-    spec('serve', 'Opens this machine’s colab room server', true, {
+    spec('serve', 'Open server', 'Opens this machine’s colab room server', true, {
       name: field('string', 'How those who connect see it'),
       host: field('string', 'Interface it listens on'),
       port: field('number', 'TCP port'),
     }),
-    spec('stop_serving', 'Closes this machine’s room server', true, {}, [], { isDestructive: true }),
+    spec('stop_serving', 'Close server', 'Closes this machine’s room server', true, {}, [], { isDestructive: true }),
     spec(
       'connect',
+      'Connect to server',
       'Connects this session to a colab room server',
       true,
       {
@@ -86,11 +90,12 @@ test('the start registers every tool with its words, schema and traits; only say
       },
       ['server'],
     ),
-    spec('disconnect', 'Disconnects this session from the room server', true),
-    spec('rooms', 'Says which room you are in', true, {}, [], READ_ONLY),
-    spec('create', 'Makes a room on the server', true, { room: field('string', 'The room’s name') }),
+    spec('disconnect', 'Disconnect', 'Disconnects this session from the room server', true),
+    spec('rooms', 'Who is in the room', 'Says which room you are in', true, {}, [], READ_ONLY),
+    spec('create', 'Make a room', 'Makes a room on the server', true, { room: field('string', 'The room’s name') }),
     spec(
       'join',
+      'Join a room',
       'Goes into a room with the invitation',
       true,
       {
@@ -99,8 +104,8 @@ test('the start registers every tool with its words, schema and traits; only say
       },
       ['invitation'],
     ),
-    spec('invite', 'Gives the invitation to the room you are in', true, {}, [], READ_ONLY),
-    spec('leave', 'Leaves the room you are in', true),
+    spec('invite', 'Room invitation', 'Gives the invitation to the room you are in', true, {}, [], READ_ONLY),
+    spec('leave', 'Leave the room', 'Leaves the room you are in', true),
   ])
 })
 

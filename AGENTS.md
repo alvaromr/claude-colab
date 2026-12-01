@@ -129,7 +129,8 @@ only `protocol.ts`; the CLI imports nothing of the mod.
   with the module, and no `session.end` hook is needed for it.
 - **Tools `mcp__colab__*`:** everything the pane does can also be asked of Claude, opening a server included. Each
   declares the traits that hold of it: `rooms` and `invite` only read, and `stop_serving` cannot be undone, since a
-  room and its history end with the server. Each is answered at `tool.call`, ahead of the permission check, as a press
+  room and its history end with the server. Its title, in the session's language, is what the conversation calls it,
+  between the plugin's name and `(MCP)`. Each is answered at `tool.call`, ahead of the permission check, as a press
   of the pane is. So `say` takes no `isEnd`, which would end the turn after it hands the turn over: only a `tool.run`
   answer takes it, and at `tool.run` plan mode holds the call even where the mod allows it at `tool.check`.
 - **Chat:** each message is framed in its author's color (the server gives each connection a different number), its

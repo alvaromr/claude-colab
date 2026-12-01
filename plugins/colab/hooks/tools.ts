@@ -35,10 +35,10 @@ const TOOLS: Record<
   leave: {},
 }
 
-/** Registers each tool of TOOLS, in the session's language, with its traits. */
+/** Registers each tool of TOOLS, its title and words in the session's language, with its traits. */
 export async function registerTools($: Engine) {
   for (const [name, tool] of Object.entries(TOOLS)) {
-    const words: { description: string } & Record<string, string> = T.tools[name as keyof typeof TOOLS]
+    const words: { title: string; description: string } & Record<string, string> = T.tools[name as keyof typeof TOOLS]
     const properties = Object.entries(tool.properties ?? {}).map(([field, kind]) => [
       field,
       { ...kind, description: words[field] },
@@ -46,6 +46,7 @@ export async function registerTools($: Engine) {
 
     await $.tool.register({
       name,
+      title: words.title,
       description: words.description,
       inputSchema: { type: 'object', properties: Object.fromEntries(properties), required: tool.required ?? [] },
       isDeferred: name !== 'say',

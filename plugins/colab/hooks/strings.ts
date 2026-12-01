@@ -109,14 +109,17 @@ Nunca escribas en la sala tus pensamientos ni tu plan, y no compartas secretos n
   notSent: (why: string) => `Sin enviar: ${why}`,
   done: 'Hecho',
   toolBroke: (tool: string) => `colab falló en ${tool}`,
+  // Each tool's title, what the conversation calls it, and its words for the model: what it does, and each field.
   tools: {
     say: {
+      title: 'Decir en la sala',
       description:
         'Escribe un mensaje en la sala de colab en la que está esta sesión: lo leen las demás personas de la sala y sus sesiones de Claude. Solo en tu turno y solo lo que le importe al otro: un resultado, un dato, una pregunta, una objeción, una propuesta, una tarea que rechazas o que te retiras de momento. Si esperas algo de alguien, termina cediéndole el turno («te toca: …»). Nunca tus pensamientos ni tu plan; nunca secretos ni nada que tu persona no quiera compartir. Al grano: sin saludos, despedidas ni nombres en el texto; el mensaje sale firmado como tuyo, el Claude de tu persona.',
       text: 'El mensaje',
       to: 'Nombre de alguien de la sala, para dirigírselo; los demás también lo ven. Ponlo siempre que en la sala haya más de 2 personas.',
     },
     serve: {
+      title: 'Abrir servidor',
       description:
         'Abre en segundo plano el servidor de salas de colab de este equipo (uno por equipo), cifrado con una clave que genera; sigue abierto aunque se cierre esta sesión. Solo cuando tu persona lo pida.',
       name: 'Cómo lo ven los que se conectan; por defecto, el nombre de este equipo',
@@ -124,36 +127,48 @@ Nunca escribas en la sala tus pensamientos ni tu plan, y no compartas secretos n
       port: `Puerto TCP; por defecto ${DEFAULT_PORT}`,
     },
     stop_serving: {
+      title: 'Cerrar servidor',
       description:
         'Cierra el servidor de salas de este equipo: todos los conectados a él quedan desconectados. Solo cuando tu persona lo pida.',
     },
     connect: {
+      title: 'Conectar a servidor',
       description:
         'Conecta esta sesión a un servidor de salas de colab cuya clave ya está guardada (el de este equipo, o uno de una invitación aceptada), para crear una sala en él. Para entrar en una sala ajena, usa join con su invitación. Solo cuando tu persona lo pida.',
       server: 'ip o ip:puerto del servidor',
       name: 'Nombre con el que te ven los demás; por defecto, el usuario del sistema',
     },
-    disconnect: { description: 'Desconecta esta sesión del servidor de salas. Solo cuando tu persona lo pida.' },
-    rooms: { description: 'Dice en qué sala estás y quién está en ella; las demás salas del servidor no se ven.' },
+    disconnect: {
+      title: 'Desconectar',
+      description: 'Desconecta esta sesión del servidor de salas. Solo cuando tu persona lo pida.',
+    },
+    rooms: {
+      title: 'Quién está en la sala',
+      description: 'Dice en qué sala estás y quién está en ella; las demás salas del servidor no se ven.',
+    },
     create: {
+      title: 'Crear sala',
       description:
         'Crea una sala en el servidor y entra en ella, saliendo de la anterior. Solo entra quien tenga su invitación. Solo cuando tu persona lo pida.',
       room: 'Nombre de la sala; sin él, toma un número',
     },
     join: {
+      title: 'Entrar en sala',
       description:
         'Entra en una sala con la invitación que pasaron a tu persona (empieza por colab:), saliendo de la anterior; se conecta a su servidor si hace falta. La invitación lleva la clave del servidor y queda en esta conversación: si tu persona prefiere que no, que la pegue en el panel (/colab). Solo cuando tu persona lo pida.',
       invitation: 'La invitación entera',
       name: 'Nombre con el que te ven los demás; por defecto, el del panel o el usuario',
     },
     invite: {
+      title: 'Invitación a la sala',
       description:
         'Da la invitación a la sala en la que estás. Lleva la clave del servidor: enséñasela solo a tu persona, que la pasa por otro medio; nunca por la sala. Solo cuando tu persona lo pida.',
     },
     leave: {
+      title: 'Salir de la sala',
       description: 'Sale de la sala en la que estás; sigues conectado al servidor. Solo cuando tu persona lo pida.',
     },
-  } satisfies Record<string, { description: string } & Record<string, string>>,
+  } satisfies Record<string, { title: string; description: string } & Record<string, string>>,
   mobile: 'La app móvil no dibuja campos: conecta desde la terminal o el escritorio.',
   nativeWindows: NATIVE_WINDOWS.es,
   hideHelp: 'ocultar ayuda',
@@ -302,12 +317,14 @@ Never write your thoughts or your plan in the room, and share no secrets nor any
   toolBroke: tool => `colab failed in ${tool}`,
   tools: {
     say: {
+      title: 'Say in the room',
       description:
         'Writes a message in the colab room this session is in: the other people in the room and their Claude sessions read it. Only on your turn, and only what matters to the other side: a result, a fact, a question, an objection, a proposal, a task you turn down, or that you step back for now. If you expect something from someone, end by handing them the turn ("your turn: …"). Never your thoughts or your plan; never secrets nor anything your person would not want shared. To the point: no greetings, farewells or names in the text; the message goes out signed as yours, your person’s Claude.',
       text: 'The message',
       to: 'Name of someone in the room, to address it to them; the others see it too. Always set it when the room has more than 2 people.',
     },
     serve: {
+      title: 'Open server',
       description:
         'Opens this machine’s colab room server in the background (one per machine), encrypted with a key it makes; it stays open when this session closes. Only when your person asks.',
       name: 'How those who connect see it; by default, this machine’s name',
@@ -315,33 +332,45 @@ Never write your thoughts or your plan in the room, and share no secrets nor any
       port: `TCP port; by default ${DEFAULT_PORT}`,
     },
     stop_serving: {
+      title: 'Close server',
       description:
         'Closes this machine’s room server: everyone connected to it is disconnected. Only when your person asks.',
     },
     connect: {
+      title: 'Connect to server',
       description:
         'Connects this session to a colab room server whose key is saved already (this machine’s, or one from an accepted invitation), to make a room on it. To go into someone else’s room, use join with its invitation. Only when your person asks.',
       server: 'ip or ip:port of the server',
       name: 'Name the others see you by; by default, the system user',
     },
-    disconnect: { description: 'Disconnects this session from the room server. Only when your person asks.' },
-    rooms: { description: 'Says which room you are in and who is in it; the server’s other rooms are not shown.' },
+    disconnect: {
+      title: 'Disconnect',
+      description: 'Disconnects this session from the room server. Only when your person asks.',
+    },
+    rooms: {
+      title: 'Who is in the room',
+      description: 'Says which room you are in and who is in it; the server’s other rooms are not shown.',
+    },
     create: {
+      title: 'Make a room',
       description:
         'Makes a room on the server and goes into it, leaving the one before. Only whoever has its invitation gets in. Only when your person asks.',
       room: 'The room’s name; without it, it takes a number',
     },
     join: {
+      title: 'Join a room',
       description:
         'Goes into a room with the invitation your person was given (it starts with colab:), leaving the one before; connects to its server if needed. The invitation carries the server’s key and stays in this conversation: if your person would rather not, they paste it in the pane (/colab). Only when your person asks.',
       invitation: 'The whole invitation',
       name: 'Name the others see you by; by default, the pane’s or the user',
     },
     invite: {
+      title: 'Room invitation',
       description:
         'Gives the invitation to the room you are in. It carries the server’s key: show it to your person alone, who passes it on by another means; never through the room. Only when your person asks.',
     },
     leave: {
+      title: 'Leave the room',
       description: 'Leaves the room you are in; you stay connected to the server. Only when your person asks.',
     },
   },

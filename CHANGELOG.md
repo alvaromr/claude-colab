@@ -12,6 +12,8 @@ The version follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   saying how many messages of which room.
 - colab's tools tell Claude Code which only read (`rooms`, `invite`) and which cannot be undone (`stop_serving`, which
   ends the server's rooms and their history).
+- colab's tools have a title in the session's language, which the conversation shows: "colab - Crear sala (MCP)"
+  where it showed "colab - create (MCP)".
 
 ### Changed
 
