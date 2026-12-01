@@ -16,6 +16,7 @@ settings. People in one room may use different languages.
 
 - **Claude Code 2.1.224 or later:** colab delivers messages through the session's inbox, which arrived in that version
   with cross-session messaging ([Claude Code's changelog](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)).
+  From 2.1.333 on, colab's tools also tell Claude Code which of them only read and which cannot be undone.
 - **Node.js 26 or later**, on the `PATH` as `node`.
 - **macOS, Linux, or WSL on Windows:** each session talks to its link process over a Unix socket, in a folder only its
   user may open. Native Windows is not supported: there, colab says to run Claude Code and colab inside WSL.

@@ -1,33 +1,41 @@
-import type { Caught, Next, On } from 'claude-code'
+import type { Caught, Next, On, ToolSpec } from 'claude-code'
 
 import { ANY_HOST, DEFAULT_PORT } from '../cli/protocol'
 import { acceptInvitation, connect, disconnect } from './link'
 import { say } from './messages'
 import { create, invite, leave, roomList } from './rooms'
 import { closeServer, openServer } from './server'
-import { type Answer, done, type Engine, isNativeWindows, readSetup, T } from './state'
+import { type Answer, done, type Engine, hasToolTraits, isNativeWindows, readSetup, T } from './state'
 
 export type Input = Record<string, unknown>
 const text = (input: Input, field: string) => (typeof input[field] === 'string' ? input[field].trim() : '')
 
+/** What a tool's calls are, for Claude Code: changing nothing, safe beside each other, or impossible to undo. */
+type Traits = Pick<ToolSpec, 'isReadOnly' | 'isConcurrencySafe' | 'isDestructive'>
+const READ_ONLY: Traits = { isReadOnly: true, isConcurrencySafe: true }
+
 /**
  * What Claude can do without the pane: each one is `mcp__colab__<name>`, described to the model by its words in the
- * session's language, the tool's and each field's, and run by its hook in `onTools`.
+ * session's language, the tool's and each field's, and run by its hook in `onTools`. Its traits are only those that
+ * hold: closing the server ends its rooms and their history for everyone.
  */
-const TOOLS: Record<keyof typeof T.tools, { properties?: Record<string, { type: string }>; required?: string[] }> = {
+const TOOLS: Record<
+  keyof typeof T.tools,
+  { properties?: Record<string, { type: string }>; required?: string[]; traits?: Traits }
+> = {
   say: { properties: { text: { type: 'string' }, to: { type: 'string' } }, required: ['text'] },
   serve: { properties: { name: { type: 'string' }, host: { type: 'string' }, port: { type: 'number' } } },
-  stop_serving: {},
+  stop_serving: { traits: { isDestructive: true } },
   connect: { properties: { server: { type: 'string' }, name: { type: 'string' } }, required: ['server'] },
   disconnect: {},
-  rooms: {},
+  rooms: { traits: READ_ONLY },
   create: { properties: { room: { type: 'string' } } },
   join: { properties: { invitation: { type: 'string' }, name: { type: 'string' } }, required: ['invitation'] },
-  invite: {},
+  invite: { traits: READ_ONLY },
   leave: {},
 }
 
-/** Registers each tool of TOOLS, in the session's language. */
+/** Registers each tool of TOOLS, in the session's language, with its traits where the engine takes them. */
 export async function registerTools($: Engine) {
   for (const [name, tool] of Object.entries(TOOLS)) {
     const words: { description: string } & Record<string, string> = T.tools[name as keyof typeof TOOLS]
@@ -41,6 +49,7 @@ export async function registerTools($: Engine) {
       description: words.description,
       inputSchema: { type: 'object', properties: Object.fromEntries(properties), required: tool.required ?? [] },
       isDeferred: name !== 'say',
+      ...(hasToolTraits ? tool.traits : {}),
     })
   }
 }

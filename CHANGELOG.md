@@ -5,6 +5,11 @@ The version follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- On Claude Code 2.1.333 or later, colab's tools tell it which only read (`rooms`, `invite`) and which cannot be
+  undone (`stop_serving`, which ends the server's rooms and their history). Older versions run colab as before.
+
 ## [0.2.0] - 2026-11-27
 
 ### Added

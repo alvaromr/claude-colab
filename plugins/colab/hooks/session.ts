@@ -6,6 +6,7 @@ import {
   complain,
   type Engine,
   isNativeWindows,
+  runOn,
   speak,
   standOn,
   T,
@@ -27,11 +28,25 @@ export async function start($: Engine) {
     }),
   )
   standOn((await $.session.info()).platform)
+  runOn(await releaseOf($))
   // On native Windows nothing runs the CLI, which stops at once there: the pane, the command and the tools say why.
   if (isNativeWindows) await complain($, T.nativeWindows)
   else await restore($)
   await $.command.register({ name: 'colab', description: T.command, argumentHint: T.commandHint })
   await registerTools($)
+}
+
+/**
+ * The engine's release, as it says it: none from an engine older than the call, where calling it throws a TypeError,
+ * as any call an engine lacks does.
+ */
+async function releaseOf($: Engine) {
+  try {
+    return (await $.session.version()).base
+  } catch (caught) {
+    if (caught instanceof TypeError) return undefined
+    throw caught
+  }
 }
 
 /** What a start takes up again: this machine's server, what the store kept, and the link and room asked for. */

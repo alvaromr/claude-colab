@@ -123,7 +123,13 @@ only `protocol.ts`; the CLI imports nothing of the mod.
   cannot even start (no inbox, say): it lets them go then, and the status line says why. `serve` reuses its
   saved key (`--new-key` changes it). A link that dies unseen (a machine asleep, a network gone) is caught by the
   heartbeat: `connect` pings, and each side drops the other after some pings unheard, which frees its name.
-- **Tools `mcp__colab__*`:** everything the pane does can also be asked of Claude, opening a server included.
+- **Tools `mcp__colab__*`:** everything the pane does can also be asked of Claude, opening a server included. Each
+  declares the traits that hold of it: `rooms` and `invite` only read, and `stop_serving` cannot be undone, since a
+  room and its history end with the server.
+- **Older engines:** colab runs from Claude Code 2.1.224 on, and takes what later releases added for mods only where
+  the engine has it, by the release `$.session.version` says at `session.start`. An engine too old for that call has
+  none of them: calling it throws a TypeError, as 2.1.332 and 2.1.333 do at a call they lack, with the module loaded.
+  So far, tools' traits (2.1.333).
 - **Chat:** each message is framed in its author's color (the server gives each connection a different number), its
   text drawn as Markdown. The pane shows them all; in the conversation, each shows in the row that brought it: one
   received for this session, in its inbox row; one sent, in the row of `/colab` or of the `say` call; one written in

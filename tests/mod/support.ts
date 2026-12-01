@@ -191,9 +191,13 @@ export async function linkedAna(
 
 type Platform = 'macos' | 'windows' | 'wsl' | 'linux'
 
-/** Answers the session's info as the engine does on `platform`, which the mod reads as it starts. */
-export function standOn(on: Parameters<TestBody>[1], platform: Platform = 'macos') {
+/**
+ * Answers the session's info and the engine's version as an engine of release `base` does on `platform`, which the
+ * mod reads as it starts: by default the release that added what colab takes where it can; null, one that says none.
+ */
+export function standOn(on: Parameters<TestBody>[1], platform: Platform = 'macos', base: string | null = '2.1.333') {
   on('session.info', () => ({ value: { transcriptPath: '/home/ana/.claude/session.jsonl', platform } }))
+  on('session.version', () => ({ value: base === null ? { version: 'local' } : { version: base, base } }))
 }
 
 /**

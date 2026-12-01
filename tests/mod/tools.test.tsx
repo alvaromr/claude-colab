@@ -23,19 +23,35 @@ test('every action of the pane is a tool too, refused while nothing is linked', 
 })
 
 // A tool as the start registers it, its words known by a piece of them.
-const spec = (name: string, about: string, isDeferred: boolean, properties = {}, required: string[] = []) => ({
+const spec = (
+  name: string,
+  about: string,
+  isDeferred: boolean,
+  properties = {},
+  required: string[] = [],
+  traits = {},
+) => ({
   name,
   description: expect.stringContaining(about),
   inputSchema: { type: 'object', properties, required },
   isDeferred,
+  ...traits,
 })
 const field = (type: string, about: string) => ({ type, description: expect.stringContaining(about) })
+const READ_ONLY = { isReadOnly: true, isConcurrencySafe: true }
 
-/** The tools a fresh session registers as it starts, as the engine receives them. */
-async function registeredTools($: Parameters<TestBody>[0], on: Parameters<TestBody>[1]) {
+/**
+ * The tools a fresh session registers as it starts, as the engine receives them, on Claude Code of release `base`:
+ * by default the one that added tools' traits; null, one that says no release.
+ */
+async function registeredTools(
+  $: Parameters<TestBody>[0],
+  on: Parameters<TestBody>[1],
+  base: string | null = '2.1.333',
+) {
   const { clock } = session(on)
-  const registered: { name: string }[] = []
-  standOn(on)
+  const registered: Record<string, unknown>[] = []
+  standOn(on, 'macos', base)
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('command.register', (_, e) => ({ value: { command: e.name } }))
   on('tool.register', (_, e) => {
@@ -49,7 +65,7 @@ async function registeredTools($: Parameters<TestBody>[0], on: Parameters<TestBo
   return registered
 }
 
-test('the start registers every tool with its words and schema; only say is in front, the rest deferred', async ($, on) => {
+test('the start registers every tool with its words, schema and traits; only say is in front, the rest deferred', async ($, on) => {
   expect(await registeredTools($, on)).toEqual([
     spec(
       'say',
@@ -66,7 +82,7 @@ test('the start registers every tool with its words and schema; only say is in f
       host: field('string', 'Interface it listens on'),
       port: field('number', 'TCP port'),
     }),
-    spec('stop_serving', 'Closes this machine’s room server', true),
+    spec('stop_serving', 'Closes this machine’s room server', true, {}, [], { isDestructive: true }),
     spec(
       'connect',
       'Connects this session to a colab room server',
@@ -78,7 +94,7 @@ test('the start registers every tool with its words and schema; only say is in f
       ['server'],
     ),
     spec('disconnect', 'Disconnects this session from the room server', true),
-    spec('rooms', 'Says which room you are in', true),
+    spec('rooms', 'Says which room you are in', true, {}, [], READ_ONLY),
     spec('create', 'Makes a room on the server', true, { room: field('string', 'The room’s name') }),
     spec(
       'join',
@@ -90,10 +106,25 @@ test('the start registers every tool with its words and schema; only say is in f
       },
       ['invitation'],
     ),
-    spec('invite', 'Gives the invitation to the room you are in', true),
+    spec('invite', 'Gives the invitation to the room you are in', true, {}, [], READ_ONLY),
     spec('leave', 'Leaves the room you are in', true),
   ])
 })
+
+// A release is read by its numbers, not as text: 2.1.40 comes before 2.1.333, which text would put the other way.
+for (const base of ['2.1.332', '2.1.40', null]) {
+  test(`an engine of release ${base ?? 'unsaid'} is given no traits, which came with Claude Code 2.1.333`, async ($, on) => {
+    for (const tool of await registeredTools($, on, base)) {
+      expect(Object.keys(tool).sort(), String(tool.name)).toEqual(['description', 'inputSchema', 'isDeferred', 'name'])
+    }
+  })
+}
+
+for (const base of ['2.1.333-dev', '2.10.0']) {
+  test(`an engine of release ${base} is given the traits`, async ($, on) => {
+    expect((await registeredTools($, on, base)).find(tool => tool.name === 'rooms')).toMatchObject(READ_ONLY)
+  })
+}
 
 // A hook can only name a tool the mod describes, which the types check; this checks the other way round.
 test('every tool registered is answered by a hook of its own, and only those are', async ($, on) => {
