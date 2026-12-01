@@ -12,3 +12,9 @@ overrides:
   # makeRe and the AST class, which Stryker does not use: it calls minimatch(), match, negate and hasMagic.
   # Drop this once a Stryker release four days old takes minimatch 11.
   minimatch: 11.0.3
+auditConfig:
+  ignoreGhsas:
+    # cross-spawn before 7.1.0 lets a batch file's arguments run commands on Windows (critical). colab reaches it
+    # only through Stryker, run by hand, and refuses native Windows. Its fix, 7.1.0 of 2026-11-28, is younger than the
+    # wait above: from 2026-12-02 18:48 UTC, override cross-spawn to the latest 7.1 four days old and drop this entry.
+    - GHSA-ghv9-86vm-4v8m
