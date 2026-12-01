@@ -124,10 +124,14 @@ only `protocol.ts`; the CLI imports nothing of the mod.
 - **Reloads and drops:** the mod remembers its link and its room and makes them again by itself, unless `connect`
   cannot even start (no inbox, say): it lets them go then, and the status line says why. `serve` reuses its
   saved key (`--new-key` changes it). A link that dies unseen (a machine asleep, a network gone) is caught by the
-  heartbeat: `connect` pings, and each side drops the other after some pings unheard, which frees its name.
+  heartbeat: `connect` pings, and each side drops the other after some pings unheard, which frees its name. The engine
+  ends the processes a module started when it unloads it, on a reload or with its plugin turned off: `connect` goes
+  with the module, and no `session.end` hook is needed for it.
 - **Tools `mcp__colab__*`:** everything the pane does can also be asked of Claude, opening a server included. Each
   declares the traits that hold of it: `rooms` and `invite` only read, and `stop_serving` cannot be undone, since a
-  room and its history end with the server.
+  room and its history end with the server. Each is answered at `tool.call`, ahead of the permission check, as a press
+  of the pane is. So `say` takes no `isEnd`, which would end the turn after it hands the turn over: only a `tool.run`
+  answer takes it, and at `tool.run` plan mode holds the call even where the mod allows it at `tool.check`.
 - **Older engines:** colab runs from Claude Code 2.1.224 on, and takes what later releases added for mods only where
   the engine has it, by the release `$.session.version` says at `session.start`. An engine too old for that call has
   none of them: calling it throws a TypeError, as 2.1.332 and 2.1.333 do at a call they lack, with the module loaded.
@@ -140,8 +144,11 @@ only `protocol.ts`; the CLI imports nothing of the mod.
 - **Inbox:** a message for this session is written by `connect` into the session's inbox
   (`CLAUDE_CODE_MESSAGING_SOCKET`) as a message from another Claude session: it wakes the model, and its row goes
   through the `UserMessage` hook. It is the only way without grey rows: what a mod sends with `$.command.run` or
-  `$.prompt.submit` is drawn past every hook, and auto mode denies `$.tool.call` of `Monitor`. Without an inbox the mod
-  does not connect: there is no fallback.
+  `$.prompt.submit` is drawn past every hook, and auto mode denies `$.tool.call` of `Monitor`. Claude Code 2.1.333
+  changes none of that: `$.prompt.submit` with `wait: false` enters a running turn as the inbox does, but its row is
+  still drawn past every hook, and the model reads it as a turn started in the person's place, which no third party's
+  words may take (Rules for the connected Claudes, 1); a row the mod names wakes nothing. Without an inbox the mod does not connect: there is no
+  fallback.
 - **Person and model:** the person takes part with `/colab <text>` or from the pane; the model, with
   `mcp__colab__say`. A message for this session (addressed to it, or any in a room of two) opens a turn for the model
   to judge, with no cap on turns; the others stay as context, which wakes nothing, as a room's history does.
