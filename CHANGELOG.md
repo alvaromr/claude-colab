@@ -5,6 +5,8 @@ The version follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-01
+
 ### Added
 
 - What reaches Claude as context alone also shows in the conversation, once Claude reads it: a message not for you,

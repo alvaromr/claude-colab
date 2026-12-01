@@ -9,7 +9,7 @@
         "source": "git-subdir",
         "url": "https://github.com/alvaromr/claude-colab.git",
         "path": "plugins/colab",
-        "ref": "colab--v0.2.0"
+        "ref": "colab--v0.3.0"
       }
     }
   ]
