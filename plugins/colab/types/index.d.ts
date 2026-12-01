@@ -68,6 +68,13 @@ export type Line = Place & {
 }
 
 declare module 'claude-code' {
+  /**
+   * The rows the mod names in the conversation, which the terminal raises `ui.render` at to draw: `context`, a message
+   * of the room given to the model as context alone, by its text, which carries its number in the log.
+   */
+  interface PluginComponents {
+    colab: { context: { text: string } }
+  }
   interface PluginState {
     colab: {
       link: Link

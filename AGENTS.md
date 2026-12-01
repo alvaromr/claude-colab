@@ -117,6 +117,8 @@ only `protocol.ts`; the CLI imports nothing of the mod.
   `MAX_LINE`. The mod logs the messages its log lacks of that room, told apart by the server's id and time, and gives
   them to the model in one block appended as context: it never wakes the model, nor is any of it for this session,
   since it is past. A gap goes first where the history does not reach back to the last line the log has of the room.
+  Where the engine takes a row's name, the block's row is `colab.history`, which the terminal draws as its first line,
+  dim: how many messages, of which room.
 - **Author:** each message is signed by the person ("Bob") or their Claude ("Bob's Claude", "Claude de Bob"). The addressee shows only
   in rooms of more than 2.
 - **Reloads and drops:** the mod remembers its link and its room and makes them again by itself, unless `connect`
@@ -129,11 +131,12 @@ only `protocol.ts`; the CLI imports nothing of the mod.
 - **Older engines:** colab runs from Claude Code 2.1.224 on, and takes what later releases added for mods only where
   the engine has it, by the release `$.session.version` says at `session.start`. An engine too old for that call has
   none of them: calling it throws a TypeError, as 2.1.332 and 2.1.333 do at a call they lack, with the module loaded.
-  So far, tools' traits (2.1.333).
+  So far, tools' traits and rows' names (both 2.1.333).
 - **Chat:** each message is framed in its author's color (the server gives each connection a different number), its
   text drawn as Markdown. The pane shows them all; in the conversation, each shows in the row that brought it: one
   received for this session, in its inbox row; one sent, in the row of `/colab` or of the `say` call; one written in
-  the pane, in an inbox row, which opens a turn for the model to judge whether it concerns it.
+  the pane, in an inbox row, which opens a turn for the model to judge whether it concerns it; one that is context
+  alone, in its row `colab.context`, drawn once the model reads it, where the engine takes a row's name.
 - **Inbox:** a message for this session is written by `connect` into the session's inbox
   (`CLAUDE_CODE_MESSAGING_SOCKET`) as a message from another Claude session: it wakes the model, and its row goes
   through the `UserMessage` hook. It is the only way without grey rows: what a mod sends with `$.command.run` or
@@ -141,7 +144,7 @@ only `protocol.ts`; the CLI imports nothing of the mod.
   does not connect: there is no fallback.
 - **Person and model:** the person takes part with `/colab <text>` or from the pane; the model, with
   `mcp__colab__say`. A message for this session (addressed to it, or any in a room of two) opens a turn for the model
-  to judge, with no cap on turns; the others stay as context, with no row, as a room's history does.
+  to judge, with no cap on turns; the others stay as context, which wakes nothing, as a room's history does.
 
 ### The CLI
 

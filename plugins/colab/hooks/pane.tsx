@@ -1,4 +1,4 @@
-import type { On, RenderInput, ResolveInput } from 'claude-code'
+import type { On, PluginRenderInput, RenderInput, ResolveInput } from 'claude-code'
 
 import { DEFAULT_PORT, INVITATION_PREFIX, isName, isPort } from '../cli/protocol'
 import type { Line, Link, Setup } from '../types'
@@ -51,7 +51,7 @@ const authorOf = (line: Pick<Line, 'from' | 'by'>) =>
       : line.from
 
 /** One message as the conversation and the pane draw it: boxed, with round corners, in its author's color. */
-export function bubble($: Engine, e: ResolveInput, line: Line, painted: Record<string, number>) {
+export function bubble($: Engine, e: ResolveInput | PluginRenderInput, line: Line, painted: Record<string, number>) {
   const { Box, Text, Markdown } = $.ui.resolve(e)
   const color = colorOf(painted[line.from])
 

@@ -7,6 +7,9 @@ The version follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- On Claude Code 2.1.333 or later, what reaches Claude as context alone also shows in the conversation, once Claude
+  reads it: a message not for you, framed in its author's color as the others are, and what was said in a room before
+  you came in, as one dim line saying how many messages of which room. Older versions keep them out of it, as before.
 - On Claude Code 2.1.333 or later, colab's tools tell it which only read (`rooms`, `invite`) and which cannot be
   undone (`stop_serving`, which ends the server's rooms and their history). Older versions run colab as before.
 

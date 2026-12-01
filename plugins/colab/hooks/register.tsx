@@ -69,9 +69,17 @@ export const register: Register = on => {
   })
 
   // Each message of the room shows once in the conversation, boxed in its author's color, in the row that brought
-  // it: a received one in its inbox row, one sent in the row of the /colab or the say call that sent it.
+  // it: a received one in its inbox row, or in the row the mod names for it where it is context alone; one sent in
+  // the row of the /colab or the say call that sent it.
   on('ui.render', { component: 'UserMessage' }, async ($, e, next) => {
     const line = e.props.isExpanded || e.props.origin.kind !== 'peer' ? undefined : await loggedLine($, e.props.text)
+
+    return line === undefined ? next(e) : bubble($, e, line, await readColors($))
+  })
+
+  // Drawn by the engine, its text's first line dim, where the log lacks it.
+  on('ui.render', { plugin: 'colab', component: 'context' }, async ($, e, next) => {
+    const line = await loggedLine($, e.props.text)
 
     return line === undefined ? next(e) : bubble($, e, line, await readColors($))
   })

@@ -159,16 +159,19 @@ export const WANTED = { server: '192.0.2.5:4747', name: 'Ana', place: { code: 'c
 
 /**
  * A session linked to 192.0.2.5:4747 as Ana, through the connect tool, and in room 1 with `members`; connect gives
- * `answers` too, by request.
+ * `answers` too, by request. With `base`, started first on an engine of that release, as the engine starts it.
  */
 export async function linkedAna(
   $: Parameters<TestBody>[0],
   on: Parameters<TestBody>[1],
   members: string[],
   answers: Record<string, Record<string, unknown>> = {},
+  base?: string,
 ) {
   const linked = session(on, answers)
   const { state, connect, clock } = linked
+
+  if (base !== undefined) await startable($, on, 'macos', base).start()
   const linking = $.tool.call({ tool: 'mcp__colab__connect', server: '192.0.2.5:4747', name: 'Ana' })
 
   await until(clock, () => connect.started.length === 1, 'connect started')
@@ -202,12 +205,17 @@ export function standOn(on: Parameters<TestBody>[1], platform: Platform = 'macos
 
 /**
  * What the engine answers the mod's start, with the commands it registers kept in `registered`, and `start`, which
- * starts the session as the engine does at each load of the mod, a reload included, on `platform`. Called before the
- * test's first call on `$`, as hooks must be.
+ * starts the session as the engine does at each load of the mod, a reload included, on `platform` and an engine of
+ * release `base`. Called before the test's first call on `$`, as hooks must be.
  */
-export function startable($: Parameters<TestBody>[0], on: Parameters<TestBody>[1], platform?: Platform) {
+export function startable(
+  $: Parameters<TestBody>[0],
+  on: Parameters<TestBody>[1],
+  platform?: Platform,
+  base?: string | null,
+) {
   const registered: string[] = []
-  standOn(on, platform)
+  standOn(on, platform, base)
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('command.register', (_, e) => {
     registered.push(e.name)
@@ -224,7 +232,7 @@ export function startable($: Parameters<TestBody>[0], on: Parameters<TestBody>[1
 
 /**
  * A fresh session with an inbox, its connect played by the test and giving `answers` too, and what it appends to the
- * conversation kept. `cli` is what the CLI answers, which the test may change.
+ * conversation kept, with the rows' names. `cli` is what the CLI answers, which the test may change.
  */
 export function session(on: Parameters<TestBody>[1], answers: Record<string, Record<string, unknown>> = {}) {
   const clock = mock.clock(on)
@@ -240,16 +248,19 @@ export function session(on: Parameters<TestBody>[1], answers: Record<string, Rec
   const state = fresh()
   seed(on, state)
   const appended: string[] = []
+  // The name of each row appended, in turn: none where the mod named none.
+  const named: (string | undefined)[] = []
   // Why the conversation turns down what the mod appends, once the test says it does.
   const appending: { deny?: string } = {}
   on('session.append', (_, e, next) => {
     const [block] = e.message.content
 
     appended.push(block?.type === 'text' ? String(block.text) : '')
+    named.push(e.message.name)
 
     return appending.deny === undefined ? next(e) : { deny: appending.deny }
   })
   const connect = fakeConnect(on, { create: { ok: true, ...ROOM, members: ['Ana'] }, ...answers })
 
-  return { state, connect, appended, appending, clock, cli }
+  return { state, connect, appended, named, appending, clock, cli }
 }
