@@ -1,4 +1,4 @@
-import type { Register } from 'claude-code'
+import type { Register, RenderElement } from 'claude-code'
 
 import { markBusy, say, sentLine } from './messages'
 import { bubble, onPane, PANE, TITLE } from './pane'
@@ -12,9 +12,19 @@ import { type Input, onTools, toolName } from './tools'
 const NUMBERED = new RegExp(`${MARK.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}#(\\d+)`)
 const SAY = toolName('say')
 
-/** The line of the log a row of the room's draws, by its number: none the log no longer holds (a resumed session). */
-async function loggedLine($: Engine, text: string) {
-  return (await readLog($)).find(one => one.n === Number(NUMBERED.exec(text)?.[1]))
+/**
+ * The row of a message of the room, whose `text` numbers its line in the log: boxed as the room's messages are, or
+ * drawn by `engine` where the log no longer holds it (a resumed session).
+ */
+async function roomRow(
+  $: Engine,
+  e: Parameters<typeof bubble>[1],
+  text: string,
+  engine: () => RenderElement | Promise<RenderElement>,
+): Promise<RenderElement> {
+  const line = (await readLog($)).find(one => one.n === Number(NUMBERED.exec(text)?.[1]))
+
+  return line === undefined ? engine() : bubble($, e, line, await readColors($))
 }
 
 export const register: Register = on => {
@@ -72,17 +82,14 @@ export const register: Register = on => {
   // it: a received one in its inbox row, or in the row the mod names for it where it is context alone; one sent in
   // the row of the /colab or the say call that sent it.
   on('ui.render', { component: 'UserMessage' }, async ($, e, next) => {
-    const line = e.props.isExpanded || e.props.origin.kind !== 'peer' ? undefined : await loggedLine($, e.props.text)
+    if (e.props.isExpanded || e.props.origin.kind !== 'peer') return next(e)
 
-    return line === undefined ? next(e) : bubble($, e, line, await readColors($))
+    return roomRow($, e, e.props.text, () => next(e))
   })
 
-  // Drawn by the engine, its text's first line dim, where the log lacks it.
-  on('ui.render', { plugin: 'colab', component: 'context' }, async ($, e, next) => {
-    const line = await loggedLine($, e.props.text)
-
-    return line === undefined ? next(e) : bubble($, e, line, await readColors($))
-  })
+  // Its drawing is roomRow's, tested through the inbox's row: the engine's tests cannot raise this site
+  // (docs/decisions/13). Where the log lacks it, the engine draws its text's first line, dim.
+  on('ui.render', { plugin: 'colab', component: 'context' }, ($, e, next) => roomRow($, e, e.props.text, () => next(e)))
 
   on('ui.render', { component: 'CommandOutput', props: { command: 'colab' } }, async ($, e, next) => {
     const said = e.props.args.trim()
