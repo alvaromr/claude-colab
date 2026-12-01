@@ -88,8 +88,8 @@ connectivity between machines is not the mod's business.
   point, with the conversation's rows; `session.ts`, its start; `link.ts`, the link: connect's process and its events;
   `rooms.ts`, the session's rooms, and the way back into one after a reload or a drop; `messages.ts`, the chat;
   `local.ts`, the requests to connect; `server.ts`, this machine's server; `pane.tsx`, the pane; `tools.ts`, the
-  tools; `state.ts`, its state and what every part shares. `types/index.d.ts`: the contract of its state, which the
-  engine wants whole in one file: the pure modules take plain shapes instead.
+  tools; `state.ts`, its state and what every part shares. `types/index.d.ts`: the contract of its state and of the
+  row it names, which the engine wants whole in one file: the pure modules take plain shapes instead.
 - The engine reads and writes a value of the state only in the file that declares its atom, and follows `$` past an
   import only into a function declaration: each value is declared once, in `state.ts`, and reached through its
   `read…` and `update…` functions there. The link and room the person asked for, and the room the session is in,
@@ -226,6 +226,6 @@ Before changing a practice, read `docs/decisions/`: one file per deliberate devi
   since an install takes only its folder (`docs/decisions/12`).
 - `scripts/`: the repo guard, the mod's tests on a copy of the plugin (`test-mod.mts`), and the release
   (`release.mts`, with what it changes in the files in `bump.mts`).
-- In the plugin, `cli/protocol.ts`: the values both halves agree on. `types/index.d.ts`: the mod's state.
+- In the plugin, `cli/protocol.ts`: the values both halves agree on. `types/index.d.ts`: the mod's state and named row.
 - `vitest.config.mts`, `biome.jsonc`, `.prettierrc.json`, `tsconfig.json`, `tsconfig.cli.json`: the gate's tools.
   `stryker.config.mjs`: the optional mutation run's.

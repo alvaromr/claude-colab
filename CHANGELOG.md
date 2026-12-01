@@ -17,7 +17,7 @@ The version follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- colab needs Claude Code 2.1.333 or later, which added both of the above for mods; it needed 2.1.224.
+- colab needs Claude Code 2.1.333 or later, which added all of the above for mods; it needed 2.1.224.
 
 ## [0.2.0] - 2026-11-27
 
