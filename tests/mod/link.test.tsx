@@ -72,7 +72,7 @@ test('after a reload, a link connect cannot even start is let go, and the person
   await until(clock, () => state.want === null, 'let go')
   expect(state.link).toEqual({ status: 'off' })
   expect(shown).toContain(
-    'Could not link again: This session has no message inbox: colab needs Claude Code 2.1.224 or later',
+    'Could not link again: This session has no message inbox: colab needs Claude Code 2.1.333 or later',
   )
   // Nothing brings the session back to its room: what is said fails at once.
   expect((await $.tool.call({ tool: 'mcp__colab__say', text: 'hola' })).deny).toMatch(/You are in no room/)

@@ -40,18 +40,11 @@ const spec = (
 const field = (type: string, about: string) => ({ type, description: expect.stringContaining(about) })
 const READ_ONLY = { isReadOnly: true, isConcurrencySafe: true }
 
-/**
- * The tools a fresh session registers as it starts, as the engine receives them, on Claude Code of release `base`:
- * by default the one that added tools' traits; null, one that says no release.
- */
-async function registeredTools(
-  $: Parameters<TestBody>[0],
-  on: Parameters<TestBody>[1],
-  base: string | null = '2.1.333',
-) {
+/** The tools a fresh session registers as it starts, as the engine receives them. */
+async function registeredTools($: Parameters<TestBody>[0], on: Parameters<TestBody>[1]) {
   const { clock } = session(on)
   const registered: Record<string, unknown>[] = []
-  standOn(on, 'macos', base)
+  standOn(on)
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('command.register', (_, e) => ({ value: { command: e.name } }))
   on('tool.register', (_, e) => {
@@ -110,21 +103,6 @@ test('the start registers every tool with its words, schema and traits; only say
     spec('leave', 'Leaves the room you are in', true),
   ])
 })
-
-// A release is read by its numbers, not as text: 2.1.40 comes before 2.1.333, which text would put the other way.
-for (const base of ['2.1.332', '2.1.40', null]) {
-  test(`an engine of release ${base ?? 'unsaid'} is given no traits, which came with Claude Code 2.1.333`, async ($, on) => {
-    for (const tool of await registeredTools($, on, base)) {
-      expect(Object.keys(tool).sort(), String(tool.name)).toEqual(['description', 'inputSchema', 'isDeferred', 'name'])
-    }
-  })
-}
-
-for (const base of ['2.1.333-dev', '2.10.0']) {
-  test(`an engine of release ${base} is given the traits`, async ($, on) => {
-    expect((await registeredTools($, on, base)).find(tool => tool.name === 'rooms')).toMatchObject(READ_ONLY)
-  })
-}
 
 // A hook can only name a tool the mod describes, which the types check; this checks the other way round.
 test('every tool registered is answered by a hook of its own, and only those are', async ($, on) => {

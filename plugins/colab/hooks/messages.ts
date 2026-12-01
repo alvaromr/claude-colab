@@ -8,7 +8,6 @@ import {
   done,
   type Engine,
   failed,
-  hasNamedRows,
   LOG_SIZE,
   MARK,
   readLink,
@@ -125,14 +124,12 @@ export async function show($: Engine, message: Message) {
   const text = `${MARK}#${line.n} · ${told}\n\n${quoted(line.text)}`
 
   // One for this session goes into its inbox: the model wakes on it as on another session's message, and its row
-  // is drawn as the room's. Any other is context alone, which wakes nothing: where the engine takes a row's name, its
-  // row is drawn as the room's too, once the model reads it; elsewhere it has none, and the pane shows it.
+  // is drawn as the room's. Any other is context alone, which wakes nothing: its row, which the mod names, is drawn as
+  // the room's too, once the model reads it.
   if (isMine) return post($, line, text)
-  // The engine takes a row's name only as spelled in the call.
-  const content = [{ type: 'text' as const, text }]
-  const added = hasNamedRows
-    ? await $.session.append({ message: { type: 'user', name: 'colab.context', content } })
-    : await $.session.append({ message: { type: 'user', content } })
+  const added = await $.session.append({
+    message: { type: 'user', name: 'colab.context', content: [{ type: 'text', text }] },
+  })
 
   if (added.deny !== undefined) await complain($, T.noContext(line.n, added.deny))
 }
@@ -140,8 +137,7 @@ export async function show($: Engine, message: Message) {
 /**
  * What the server keeps of a room, which comes on going in: the chat gets what it lacks, and the model too, in one
  * block of context. It never wakes the model, and none of it is for this session: it is past, whoever it was for.
- * Where the engine takes a row's name, the block has a row too, which the terminal draws as its first line, dim: how
- * many messages, of which room.
+ * Its row, which the mod names, the terminal draws as its first line, dim: how many messages, of which room.
  */
 export async function showHistory($: Engine, history: Place & { messages: Message[] }) {
   const people = membersIn(await readRooms($), history.code)
@@ -172,10 +168,9 @@ export async function showHistory($: Engine, history: Place & { messages: Messag
     return `#${line.n} · ${from}:\n${quoted(line.text)}`
   })
   const text = [`${MARK}${T.earlier(label, fresh.length)}`, ...told].join('\n\n')
-  const content = [{ type: 'text' as const, text }]
-  const added = hasNamedRows
-    ? await $.session.append({ message: { type: 'user', name: 'colab.history', content } })
-    : await $.session.append({ message: { type: 'user', content } })
+  const added = await $.session.append({
+    message: { type: 'user', name: 'colab.history', content: [{ type: 'text', text }] },
+  })
 
   if (added.deny !== undefined) await complain($, T.noEarlier(label, added.deny))
 }

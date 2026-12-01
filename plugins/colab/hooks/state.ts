@@ -32,18 +32,6 @@ export function standOn(platform: string | undefined) {
   isNativeWindows = platform === 'windows'
 }
 
-// What Claude Code 2.1.333 added and colab takes where the engine has it: traits on the tools it registers, and names
-// on the rows it adds to the conversation, which the terminal then draws; an older engine runs colab without them.
-// Start reads the engine's release, as it reads the platform: until then, an older one.
-const SINCE = '2.1.333'
-export let hasToolTraits = false
-export let hasNamedRows = false
-
-/** Runs on the engine of release `base` from now on, read by its numbers: 2.1.40 comes before 2.1.333. */
-export function runOn(base: string | undefined) {
-  hasToolTraits = hasNamedRows = base !== undefined && base.localeCompare(SINCE, 'en', { numeric: true }) >= 0
-}
-
 // The engine reads and writes a value only where its atom is declared: each file of the mod reaches these through
 // the functions below, the one place each is declared.
 const link = atom({ plugin: 'colab', key: 'link' } as const, { status: 'off' })

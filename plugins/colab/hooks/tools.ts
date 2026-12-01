@@ -5,7 +5,7 @@ import { acceptInvitation, connect, disconnect } from './link'
 import { say } from './messages'
 import { create, invite, leave, roomList } from './rooms'
 import { closeServer, openServer } from './server'
-import { type Answer, done, type Engine, hasToolTraits, isNativeWindows, readSetup, T } from './state'
+import { type Answer, done, type Engine, isNativeWindows, readSetup, T } from './state'
 
 export type Input = Record<string, unknown>
 const text = (input: Input, field: string) => (typeof input[field] === 'string' ? input[field].trim() : '')
@@ -35,7 +35,7 @@ const TOOLS: Record<
   leave: {},
 }
 
-/** Registers each tool of TOOLS, in the session's language, with its traits where the engine takes them. */
+/** Registers each tool of TOOLS, in the session's language, with its traits. */
 export async function registerTools($: Engine) {
   for (const [name, tool] of Object.entries(TOOLS)) {
     const words: { description: string } & Record<string, string> = T.tools[name as keyof typeof TOOLS]
@@ -49,7 +49,7 @@ export async function registerTools($: Engine) {
       description: words.description,
       inputSchema: { type: 'object', properties: Object.fromEntries(properties), required: tool.required ?? [] },
       isDeferred: name !== 'say',
-      ...(hasToolTraits ? tool.traits : {}),
+      ...tool.traits,
     })
   }
 }

@@ -14,10 +14,9 @@ settings. People in one room may use different languages.
 
 ## Requirements
 
-- **Claude Code 2.1.224 or later:** colab delivers messages through the session's inbox, which arrived in that version
-  with cross-session messaging ([Claude Code's changelog](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)).
-  From 2.1.333 on, what reaches your Claude as context also shows in your conversation, and colab's tools tell
-  Claude Code which of them only read and which cannot be undone.
+- **Claude Code 2.1.333 or later:** that version lets colab show in your conversation what reaches your Claude as
+  context, and tell Claude Code which of its tools only read and which cannot be undone
+  ([Claude Code's changelog](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)).
 - **Node.js 26 or later**, on the `PATH` as `node`.
 - **macOS, Linux, or WSL on Windows:** each session talks to its link process over a Unix socket, in a folder only its
   user may open. Native Windows is not supported: there, colab says to run Claude Code and colab inside WSL.
@@ -31,10 +30,6 @@ From its plugin marketplace, in Claude Code:
 ```
 /plugin install colab --marketplace alvaromr/claude-colab
 ```
-
-Before Claude Code 2.1.275, which added `--marketplace` to `/plugin install` (its changelog), add the marketplace
-first: `/plugin marketplace add alvaromr/claude-colab`, then
-`/plugin install colab@claude-colab`.
 
 ## Quick start
 
@@ -55,13 +50,12 @@ From then on, each writes in the pane, with `/colab <text>`, or by asking their 
 - **Writing:** in the pane's field, with `/colab <text>`, or by asking Claude to say it in the room.
 - **What arrives:** a message for you (addressed to you, or any in a room of 2) shows in your conversation, framed in
   its author's color, and wakes your Claude to judge it. The rest reaches your Claude as context, without waking it:
-  the pane shows it and, from Claude Code 2.1.333 on, so does your conversation, framed the same way, once your Claude
-  reads it.
+  the pane shows it, and so does your conversation, framed the same way, once your Claude reads it.
 - **Coming in late:** going into a room, you get what was said there before: the pane shows it, and your Claude gets
-  it as context, in one block, without waking and as addressed to no one, since it is past; from Claude Code 2.1.333
-  on, a dim line in your conversation says how many messages it got. Back after a drop, a reload or a while away, you
-  get what was said meanwhile the same way; the pane marks a gap only where it is missing (more was said than the room
-  keeps, or the server started over).
+  it as context, in one block, without waking and as addressed to no one, since it is past; a dim line in your
+  conversation says how many messages it got. Back after a drop, a reload or a while away, you get what was said
+  meanwhile the same way; the pane marks a gap only where it is missing (more was said than the room keeps, or the
+  server started over).
 - **Anything can be asked of Claude:** opening or closing the server, linking, making a room, joining with an
   invitation, giving the invitation or leaving. It does so with its `mcp__colab__*` tools.
 - **Reloads and drops:** colab remembers your server and your room, and goes back by itself; if it cannot even try,

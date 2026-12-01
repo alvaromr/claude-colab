@@ -159,19 +159,16 @@ export const WANTED = { server: '192.0.2.5:4747', name: 'Ana', place: { code: 'c
 
 /**
  * A session linked to 192.0.2.5:4747 as Ana, through the connect tool, and in room 1 with `members`; connect gives
- * `answers` too, by request. With `base`, started first on an engine of that release, as the engine starts it.
+ * `answers` too, by request.
  */
 export async function linkedAna(
   $: Parameters<TestBody>[0],
   on: Parameters<TestBody>[1],
   members: string[],
   answers: Record<string, Record<string, unknown>> = {},
-  base?: string,
 ) {
   const linked = session(on, answers)
   const { state, connect, clock } = linked
-
-  if (base !== undefined) await startable($, on, 'macos', base).start()
   const linking = $.tool.call({ tool: 'mcp__colab__connect', server: '192.0.2.5:4747', name: 'Ana' })
 
   await until(clock, () => connect.started.length === 1, 'connect started')
@@ -194,28 +191,19 @@ export async function linkedAna(
 
 type Platform = 'macos' | 'windows' | 'wsl' | 'linux'
 
-/**
- * Answers the session's info and the engine's version as an engine of release `base` does on `platform`, which the
- * mod reads as it starts: by default the release that added what colab takes where it can; null, one that says none.
- */
-export function standOn(on: Parameters<TestBody>[1], platform: Platform = 'macos', base: string | null = '2.1.333') {
+/** Answers the session's info as the engine does on `platform`, which the mod reads as it starts. */
+export function standOn(on: Parameters<TestBody>[1], platform: Platform = 'macos') {
   on('session.info', () => ({ value: { transcriptPath: '/home/ana/.claude/session.jsonl', platform } }))
-  on('session.version', () => ({ value: base === null ? { version: 'local' } : { version: base, base } }))
 }
 
 /**
  * What the engine answers the mod's start, with the commands it registers kept in `registered`, and `start`, which
- * starts the session as the engine does at each load of the mod, a reload included, on `platform` and an engine of
- * release `base`. Called before the test's first call on `$`, as hooks must be.
+ * starts the session as the engine does at each load of the mod, a reload included, on `platform`. Called before the
+ * test's first call on `$`, as hooks must be.
  */
-export function startable(
-  $: Parameters<TestBody>[0],
-  on: Parameters<TestBody>[1],
-  platform?: Platform,
-  base?: string | null,
-) {
+export function startable($: Parameters<TestBody>[0], on: Parameters<TestBody>[1], platform?: Platform) {
   const registered: string[] = []
-  standOn(on, platform, base)
+  standOn(on, platform)
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('command.register', (_, e) => {
     registered.push(e.name)
