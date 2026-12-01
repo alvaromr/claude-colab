@@ -5,6 +5,9 @@ reports/
 .stryker-tmp/
 *.log
 
+# Written by Claude Code beside the mod when it loads it, for editors; the gate checks with the root's
+plugins/colab/tsconfig.json
+
 # Local agent settings
 CLAUDE.local.md
 AGENTS.local.md

@@ -12,8 +12,8 @@ holds how to work on it, and the design with its reasons.
 - `shellcheck`, installed apart (Homebrew: `brew install shellcheck`): the gate lints the git hooks with it, and stops
   and says so without it. Not a dev dependency: its npm package downloads the program when it runs, unchecked.
 - `claude --plugin-dir plugins/colab`, once after cloning: loading the mod, Claude Code writes the types it is checked
-  against into `plugins/colab/.claude-plugin/types/`, which git ignores. Until then the gate stops at the types and
-  says so.
+  against into `plugins/colab/.claude-plugin/types/`, and a `tsconfig.json` beside the mod for editors, both of which
+  git ignores. Until then the gate stops at the types and says so.
 - `pnpm check`: the gate, which the pre-commit hook runs: the Node it runs on beside the one `.node-version` pins,
   format, lint, the git hooks' lint, types, the repo guard, the Node tests with 100 % coverage, and the mod's tests in
   the engine.
