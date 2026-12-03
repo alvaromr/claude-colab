@@ -9,6 +9,7 @@ overrides:
   # Drop this once a Stryker release four days old pins a fixed qs.
   qs: 6.16.1
   # Stryker pins minimatch ~10.2.4, which has a moderate advisory (DoS, GHSA-g3hv-75wg-m249); 11.0.1 fixes it. 11 drops
-  # makeRe and the AST class, which Stryker does not use: it calls minimatch(), match, negate and hasMagic.
+  # makeRe and the AST class, which Stryker does not use: it calls minimatch(), match, negate and hasMagic. 11.0.9
+  # also fixes the advisories of 11.0.0 to 11.0.7 (GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4, GHSA-hqmv-qgp3-jx75).
   # Drop this once a Stryker release four days old takes minimatch 11.
-  minimatch: 11.0.3
+  minimatch: 11.0.9
