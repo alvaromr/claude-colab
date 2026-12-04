@@ -1,10 +1,13 @@
+import { DEAD_AFTER, PING_EVERY } from '../cli/protocol'
 import type { Author, Line, Place } from '../types'
-import { appended, cleaned, isForMe, lineOf, membersIn, quoted, shownTo, withHistory } from './chat'
+import { appended, cleaned, isForMe, lineOf, membersAfter, membersIn, quoted, shownTo, withHistory } from './chat'
+import { isOthersMove } from './linking'
 import { request } from './local'
 import { backInRoom } from './rooms'
 import {
   type Answer,
   complain,
+  complained,
   done,
   type Engine,
   failed,
@@ -14,6 +17,7 @@ import {
   readRoom,
   readRooms,
   T,
+  unattended,
   updateChatWheel,
   updateColors,
   updateLog,
@@ -180,4 +184,53 @@ async function post($: Engine, line: Line, text: string) {
   const posted = await request($, 'inbox', { text })
 
   if (!posted.ok) await complain($, T.noNotice(line.n, String(posted.error)))
+}
+
+/** Someone coming into a room or leaving it, as connect hands it on. */
+export type Move = Place & { name: string; action: 'join' | 'leave' }
+
+// How long one who left may take to come back and count as never gone: the window in which a dropped link is made
+// again, as the mod waits for its own (a reload comes back in a second; a link that died unseen, once the server
+// frees its name and the next try lands).
+const BACK_WITHIN = (DEAD_AFTER + 1) * PING_EVERY
+// The leaves still held, by room and name, until they last longer than a drop. A reload of this module forgets them.
+const leaving = new Map<string, ReturnType<Engine['clock']['after']>>()
+
+/**
+ * Someone else coming into this session's room or leaving it wakes the model, as a message for it would, so that what
+ * its person asked of such a case is done at once: a notice, with who is in the room now. A leave waits BACK_WITHIN
+ * first, and one who comes back within it was never gone: a drop or a reload tells nothing.
+ */
+export async function showMove($: Engine, move: Move) {
+  if (!isOthersMove(move, await readRoom($), await readLink($))) return
+  const key = `${move.code}:${move.name}`
+  const held = leaving.get(key)
+
+  held?.cancel()
+  leaving.delete(key)
+  if (move.action === 'join') {
+    if (held === undefined) await complained($, T.noMove(whatOf(move)), tellMove($, move))
+
+    return
+  }
+  leaving.set(
+    key,
+    $.clock.after(BACK_WITHIN, () => {
+      leaving.delete(key)
+      unattended($, T.noMove(whatOf(move)), tellMove($, move))
+    }),
+  )
+}
+
+/** What happened in `move`, in the person's words. */
+const whatOf = (move: Move) => (move.action === 'join' ? T.joined : T.left)(cleaned(move.name), cleaned(move.label))
+
+/** Tells the model of `move` through the inbox, unless this session has left its room meanwhile. */
+async function tellMove($: Engine, move: Move): Promise<Answer | undefined> {
+  const current = await readLink($)
+
+  if (current.status !== 'on' || !isOthersMove(move, await readRoom($), current)) return undefined
+  const members = membersAfter(await readRooms($), move).map(cleaned)
+
+  return request($, 'inbox', { text: `${MARK}${T.moved(whatOf(move), members, current.name)}` })
 }

@@ -159,21 +159,8 @@ test('connect is started with the session’s inbox, its server is remembered, a
   // Reading the project to answer is what a room is for; what changes or reaches past it waits for the person.
   expect(JSON.stringify(composed)).toMatch(/Reading inside this session's project to answer is fine/)
   expect(JSON.stringify(composed)).toMatch(/reading credentials anywhere \(\.env, keys, tokens\) waits/)
-})
-
-test('who comes into the room or leaves it is logged once, under the heading the engine gives it', async ($, on) => {
-  const logged: string[] = []
-  on('ui.log', (_, e) => {
-    logged.push(e.text)
-    return { value: undefined }
-  })
-  const { connect, clock } = await linkedAna($, on, ['Ana'])
-
-  connect.emit({ ev: 'member', ...ROOM, action: 'join', name: 'Bob' })
-  connect.emit({ ev: 'member', ...ROOM, action: 'leave', name: 'Bob' })
-  await until(clock, () => logged.length === 2, 'both logged')
-  // The engine heads a plugin's row with the plugin's name: the mod's own would show it twice.
-  expect(logged).toEqual(['Bob came into room 1', 'Bob left room 1'])
+  // Who comes and goes is a notice: the model's turn only for what its person asked of such a case.
+  expect(JSON.stringify(composed)).toMatch(/comes into the room or leaves it, a notice reaches you/)
 })
 
 test('a dropped link is made again, back into the room it was in', async ($, on) => {

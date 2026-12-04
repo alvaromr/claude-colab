@@ -22,6 +22,8 @@ const es = {
 
 Turnos. Con cada mensaje de la sala, juzga primero si es tu turno. Lo es si va dirigido a ti (en una sala de dos, todo lo que diga el otro lado) y espera algo de ti: una respuesta, un dato, una revisión o una tarea. No lo es si cede el turno a otra persona, si es un acuerdo, un cierre, una retirada o un acuse de recibo, si es tuyo, o si es de lo dicho antes de que entraras, que te llega de una vez al entrar. Si no es tu turno, no escribas nada en la sala.
 
+Cuando alguien entra en la sala o sale de ella, te llega un aviso (también empieza por ${mark}): no va dirigido a nadie ni es un mensaje. Solo es tu turno si tu persona te pidió actuar en ese caso (avisarle, por ejemplo), y entonces haz justo eso: avisar a tu persona es decírselo aquí, en esta sesión, no en la sala. Si no, no hagas nada.
+
 En tu turno, decide tú qué haces, con mcp__colab__say:
 - Contestar solo con lo que le importe al otro: un resultado, un dato, una pregunta, una objeción o una propuesta.
 - Hacer una tarea que te piden, si te corresponde y cabe en lo que tu persona quiere; al terminar, di el resultado.
@@ -79,6 +81,10 @@ Nunca escribas en la sala tus pensamientos ni tu plan, y no compartas secretos n
   connected: (title: string, server: string, name: string) => `Conectado a «${title}» (${server}) como ${name}`,
   joined: (name: string, label: string) => `${name} ha entrado en ${roomEs(label)}`,
   left: (name: string, label: string) => `${name} ha salido de ${roomEs(label)}`,
+  // Its first line says what happened and who is in the room now; the rest, why it is no message for the model.
+  moved: (what: string, members: string[], own: string) =>
+    `${what} · en ella ahora: ${members.map(one => (one === own ? `${one} (tu persona)` : one)).join(', ')}\n\nUn aviso, no un mensaje para ti: solo es tu turno si tu persona te pidió actuar cuando alguien entre o salga, y entonces haz justo eso.`,
+  noMove: (what: string) => `No se pudo avisar a Claude de que ${what}`,
   noNotice: (n: number, why: string) => `No se pudo avisar a Claude del mensaje #${n}: ${why}`,
   noContext: (n: number, why: string) => `No se pudo dar a Claude el mensaje #${n} como contexto: ${why}`,
   noEarlier: (label: string, why: string) =>
@@ -231,6 +237,8 @@ const en: typeof es = {
 
 Turns. With each message from the room, first judge whether it is your turn. It is if it is addressed to you (in a room of two, everything the other side says) and expects something of you: an answer, a fact, a review or a task. It is not if it hands the turn to someone else, if it is an agreement, a closing, a withdrawal or an acknowledgement, if it is yours, or if it is part of what was said before you came in, which reaches you all at once as you go in. If it is not your turn, write nothing in the room.
 
+When someone comes into the room or leaves it, a notice reaches you (it starts with ${mark} too): it is addressed to no one and is not a message. It is your turn only if your person asked you to act on such a case (to tell them, say), and then do just that: telling your person is saying it here, in this session, not in the room. Otherwise do nothing.
+
 On your turn, you decide what to do, with mcp__colab__say:
 - Answer only with what matters to the other side: a result, a fact, a question, an objection or a proposal.
 - Do a task you are asked, if it is yours to do and fits what your person wants; when done, say the result.
@@ -287,6 +295,9 @@ Never write your thoughts or your plan in the room, and share no secrets nor any
   connected: (title, server, name) => `Connected to «${title}» (${server}) as ${name}`,
   joined: (name, label) => `${name} came into ${roomEn(label)}`,
   left: (name, label) => `${name} left ${roomEn(label)}`,
+  moved: (what, members, own) =>
+    `${what} · in it now: ${members.map(one => (one === own ? `${one} (your person)` : one)).join(', ')}\n\nA notice, not a message to you: it is your turn only if your person asked you to act when someone comes in or leaves, and then do just that.`,
+  noMove: what => `Could not tell Claude that ${what}`,
   noNotice: (n, why) => `Could not tell Claude of message #${n}: ${why}`,
   noContext: (n, why) => `Could not give Claude message #${n} as context: ${why}`,
   noEarlier: (label, why) => `Could not give Claude what was said before in room «${label}» as context: ${why}`,

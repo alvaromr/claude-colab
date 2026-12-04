@@ -203,3 +203,63 @@ test('what the person writes in the pane goes to the room, and its echo tells th
   )
   await ui.unmount()
 })
+
+/** The texts posted into the session's inbox, in turn. */
+const woken = (connect: { asked: { op: string; body: Record<string, unknown> }[] }) =>
+  connect.asked.filter(one => one.op === 'inbox').map(one => String(one.body.text))
+
+test('one who comes into the room wakes this session at once, told who is in it now; its own moves, never', async ($, on) => {
+  const { connect, appended, clock } = await linkedAna($, on, ['Ana'])
+
+  connect.emit({ ev: 'member', ...ROOM, action: 'join', name: 'Ana' })
+  connect.emit({ ev: 'member', ...ROOM, action: 'join', name: 'Bob' })
+  await until(clock, () => woken(connect).length > 0, 'the inbox reached')
+  await clock.settle()
+
+  // The rooms the server pushes after a move come behind it: who is in now is the last list, with the move made.
+  expect(woken(connect)).toHaveLength(1)
+  expect(woken(connect)[0]).toMatch(/^\[colab\] Bob came into room 1 · in it now: Ana \(your person\), Bob\n\n/)
+  // A notice, not a message: what the person asked for such a case decides whether it is the model's turn.
+  expect(woken(connect)[0]).toMatch(/not a message to you: it is your turn only if your person asked you/)
+  expect(appended).toEqual([])
+})
+
+test('one who leaves is told once gone a minute; one who drops and comes back meanwhile, never', async ($, on) => {
+  const { connect, clock } = await linkedAna($, on, ['Ana', 'Bob', 'Carol'])
+
+  connect.emit({ ev: 'member', ...ROOM, action: 'leave', name: 'Bob' })
+  connect.emit({ ev: 'member', ...ROOM, action: 'leave', name: 'Carol' })
+  connect.emit({ ev: 'rooms', rooms: [{ ...ROOM, members: ['Ana'] }] })
+  await clock.settle()
+  connect.emit({ ev: 'member', ...ROOM, action: 'join', name: 'Bob' }) // a reload, or a drop: back in time
+  connect.emit({ ev: 'rooms', rooms: [{ ...ROOM, members: ['Ana', 'Bob'] }] })
+  await clock.advance(59_999)
+  expect(woken(connect)).toEqual([])
+
+  await clock.advance(1)
+  await until(clock, () => woken(connect).length > 0, 'the inbox reached')
+  await clock.advance(60_000)
+  expect(woken(connect)).toHaveLength(1)
+  expect(woken(connect)[0]).toMatch(/^\[colab\] Carol left room 1 · in it now: Ana \(your person\), Bob\n\n/)
+})
+
+test('one who left a room this session has left too in the meantime is told nothing', async ($, on) => {
+  const { connect, clock } = await linkedAna($, on, ['Ana', 'Bob'])
+
+  connect.emit({ ev: 'member', ...ROOM, action: 'leave', name: 'Bob' })
+  await clock.settle()
+  expect((await $.tool.call({ tool: 'mcp__colab__leave' })).result).toMatch(/You left room 1/)
+  await clock.advance(60_000)
+  expect(woken(connect)).toEqual([])
+})
+
+test('a move the inbox turns down is complained of', async ($, on) => {
+  const { state, connect, clock } = await linkedAna($, on, ['Ana'], { inbox: { ok: false, error: 'sin buzón' } })
+
+  connect.emit({ ev: 'member', ...ROOM, action: 'join', name: 'Bob' })
+  await until(
+    clock,
+    () => state.error === 'Could not tell Claude that Bob came into room 1: sin buzón',
+    'the refusal complained of',
+  )
+})

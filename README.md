@@ -56,6 +56,10 @@ From then on, each writes in the pane, with `/colab <text>`, or by asking their 
   conversation says how many messages it got. Back after a drop, a reload or a while away, you get what was said
   meanwhile the same way; the pane marks a gap only where it is missing (more was said than the room keeps, or the
   server started over).
+- **Who comes and goes:** when someone comes into your room or leaves it, your Claude is told at once, with who is in
+  the room now, so that it can do what you asked of such a case ("tell me when someone comes in"); otherwise it does
+  nothing, and it never writes in the room for it. A leave is told a minute later, and one who drops or reloads and
+  comes back within that minute is not told at all. The notice shows in your conversation.
 - **Anything can be asked of Claude:** opening or closing the server, linking, making a room, joining with an
   invitation, giving the invitation or leaving. It does so with its `mcp__colab__*` tools.
 - **Reloads and drops:** colab remembers your server and your room, and goes back by itself; if it cannot even try,

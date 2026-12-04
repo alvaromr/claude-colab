@@ -10,8 +10,8 @@ import {
 } from '../cli/protocol'
 import type { Known, Link, Place, Room, Setup } from '../types'
 import { remembered } from './addresses'
-import { failureOf, isLetGo, isOthersMove, nextWait, RETRY_FIRST, splitLines } from './linking'
-import { type Message, show, showHistory } from './messages'
+import { failureOf, isLetGo, nextWait, RETRY_FIRST, splitLines } from './linking'
+import { type Message, type Move, show, showHistory, showMove } from './messages'
 import { backInRoom, expectBack, join, rejoin, settleBackNow } from './rooms'
 import { checkServer, cli, openServer, runCli } from './server'
 import {
@@ -45,7 +45,7 @@ import {
 type Event =
   | { ev: 'connected'; name: string; color: number; server: string; title: string; socket: string; rooms: Room[] }
   | { ev: 'rooms'; rooms: Room[] }
-  | (Place & { ev: 'member'; name: string; action: 'join' | 'leave' })
+  | ({ ev: 'member' } & Move)
   | ({ ev: 'message' } & Message)
   | (Place & { ev: 'history'; messages: Message[] })
   | { ev: 'error' | 'disconnected'; error?: string; reason?: Refusal }
@@ -298,13 +298,10 @@ async function onEvent($: Engine, event: Event) {
       await updateRooms($, () => event.rooms)
 
       return
-    case 'member': {
-      if (isOthersMove(event, await readRoom($), await readLink($))) {
-        $.ui.log((event.action === 'join' ? T.joined : T.left)(event.name, event.label))
-      }
+    case 'member':
+      await showMove($, event)
 
       return
-    }
     case 'message':
       await show($, event)
 

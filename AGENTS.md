@@ -82,11 +82,11 @@ connectivity between machines is not the mod's business.
 - The mod, in `hooks/`, its decisions apart from its hooks into the engine. Pure, with no engine, so that Node tests
   them with coverage and mutation: `addresses.ts`, which addresses reach which server, and the servers and rooms kept
   to go back to; `chat.ts`, what a message becomes on its way in, who it is for, how the log keeps it and what a
-  room's history adds to it, how much of
-  the chat it takes and how far back the wheel's moves lead it; `linking.ts`, what connect and the CLI say, and
+  room's history adds to it, who is in a room after someone comes or goes, how much of the chat it takes and how far back the wheel's moves lead it; `linking.ts`, what connect and the CLI say, and
   whether a link that ends is made again. On the engine, which they hand their work to: `register.tsx`, its entry
   point, with the conversation's rows; `session.ts`, its start; `link.ts`, the link: connect's process and its events;
-  `rooms.ts`, the session's rooms, and the way back into one after a reload or a drop; `messages.ts`, the chat;
+  `rooms.ts`, the session's rooms, and the way back into one after a reload or a drop; `messages.ts`, the chat, and
+  who comes and goes;
   `local.ts`, the requests to connect; `server.ts`, this machine's server; `pane.tsx`, the pane; `tools.ts`, the
   tools; `state.ts`, its state and what every part shares. `types/index.d.ts`: the contract of its state and of the
   row it names, which the engine wants whole in one file: the pure modules take plain shapes instead.
@@ -150,6 +150,15 @@ only `protocol.ts`; the CLI imports nothing of the mod.
 - **Person and model:** the person takes part with `/colab <text>` or from the pane; the model, with
   `mcp__colab__say`. A message for this session (addressed to it, or any in a room of two) opens a turn for the model
   to judge, with no cap on turns; the others stay as context, which wakes nothing, as a room's history does.
+- **Comings and goings:** the server tells a room's members who comes in or leaves (`member`), then the room's new
+  list (`rooms`). The mod tells its model of anyone else's through the inbox, which wakes it: a person may have asked
+  their Claude to act on one (tell them, hand the newcomer work), and context, read only at the next turn, would come
+  too late. The notice is addressed to no one and says who is in the room now; the rules (3) make it the model's turn
+  only for what its person asked of such a case. Its row carries no number, so the engine draws it. A leave is held
+  for `(DEAD_AFTER + 1) × PING_EVERY`, a minute, the window in which the mod makes a dropped link again: one who comes
+  back within it was never gone, so a reload or a drop tells nothing. A reload of this module forgets the leaves it
+  held. The history keeps no comings and goings: whoever goes in late reads who is in from the pane and the `rooms`
+  tool.
 
 ### The CLI
 
@@ -187,6 +196,9 @@ them. Their reasons:
 2. **Turns, without loops:** each Claude judges whether it is its turn, and in it decides whether to answer, do the
    task, turn it down with why, or step back for now; it hands the turn over explicitly only when it awaits something.
    This rule stops loops between Claudes, not a cap on turns.
+3. **Comings and goings are notices, not messages:** each wakes the model so that a standing request of its person
+   ("tell me when someone comes in") is met at once, but it is addressed to no one, so it is the model's turn only for
+   what its person asked of such a case, and telling its person is said in its own session, never in the room.
 
 ## Non-negotiables
 

@@ -8,6 +8,7 @@ import {
   farthestBack,
   isForMe,
   lineOf,
+  membersAfter,
   membersIn,
   quoted,
   rowsOf,
@@ -91,6 +92,16 @@ test('a room counts the members the server last listed for it; one it did not li
   assert.equal(membersIn(rooms, HERE.code), 2)
   assert.equal(membersIn(rooms, 'd'.repeat(24)), 0)
   assert.equal(membersIn(rooms, undefined), 0)
+})
+
+test('who is in a room after someone comes in or leaves: its last list, with that move made, once', () => {
+  const rooms = [{ ...HERE, members: ['Ana', 'Bob'], busy: [] }]
+  const move = (name: string, action: 'join' | 'leave', code = HERE.code) => ({ code, name, action })
+  assert.deepEqual(membersAfter(rooms, move('Carol', 'join')), ['Ana', 'Bob', 'Carol'], 'one who comes in goes last')
+  assert.deepEqual(membersAfter(rooms, move('Bob', 'join')), ['Ana', 'Bob'], 'listed already: once')
+  assert.deepEqual(membersAfter(rooms, move('Bob', 'leave')), ['Ana'])
+  assert.deepEqual(membersAfter(rooms, move('Carol', 'leave')), ['Ana', 'Bob'], 'not listed: no one less')
+  assert.deepEqual(membersAfter(rooms, move('Carol', 'join', 'd'.repeat(24))), ['Carol'], 'a room not listed')
 })
 
 test('a message is for this session when addressed to its name, or to no one in a room of two', () => {

@@ -1,6 +1,6 @@
-// What a message of the room becomes on its way in, who it is for, how the chat's log keeps it, how much of the
-// pane's chat it takes and how far back the wheel's moves lead it. Pure, with no engine: Node tests it, with coverage
-// and mutation.
+// What a message of the room becomes on its way in, who it is for, how the chat's log keeps it, who is in the room
+// after someone comes or goes, how much of the pane's chat it takes and how far back the wheel's moves lead it. Pure,
+// with no engine: Node tests it, with coverage and mutation.
 
 /** A line of the chat's log, as far as its order, its gaps and telling its messages apart need. */
 type Logged = { n: number; code: string; key?: string; gap?: true }
@@ -42,6 +42,19 @@ export function withHistory<L extends Logged>(
 /** How many people the server last listed in the room of `code`: none for one it did not list. */
 export const membersIn = (rooms: { code: string; members: string[] }[], code: string | undefined) =>
   rooms.find(one => one.code === code)?.members.length ?? 0
+
+/**
+ * Who is in the room of `move` once someone came in or left: the server's last list of it, with the move made. The
+ * server pushes the list after the move, so a move finds the list from before it; made on a later list, it changes
+ * nothing.
+ */
+export function membersAfter(
+  rooms: { code: string; members: string[] }[],
+  move: { code: string; name: string; action: 'join' | 'leave' },
+) {
+  const before = (rooms.find(one => one.code === move.code)?.members ?? []).filter(name => name !== move.name)
+  return move.action === 'join' ? [...before, move.name] : before
+}
 
 /** Whether a message is for this session: addressed to its name, or, in a room of two, to no one. */
 export const isForMe = (message: { own: boolean; to?: string }, link: Linked, people: number) =>

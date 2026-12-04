@@ -5,6 +5,17 @@ The version follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Your Claude is told when someone comes into your room or leaves it, with who is in the room now, and wakes for it,
+  so that it can do what you asked of such a case, such as telling you; otherwise it does nothing, and it never
+  writes in the room for it. A leave is told a minute later, and one who drops or reloads and comes back within that
+  minute is not told at all.
+
+### Changed
+
+- In your conversation, that notice replaces the dim line that said who came in or left, which only you read.
+
 ## [0.3.0] - 2026-12-01
 
 ### Added
