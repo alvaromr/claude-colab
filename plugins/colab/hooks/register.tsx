@@ -1,6 +1,6 @@
 import type { Register, RenderElement } from 'claude-code'
 
-import { markBusy, say, sentLine } from './messages'
+import { markBusy, noticeIn, say, sentLine } from './messages'
 import { bubble, onPane, TITLE } from './pane'
 import { checkServer } from './server'
 import { start } from './session'
@@ -98,9 +98,17 @@ export const register: Register = on => {
 
   // Each message of the room shows once in the conversation, boxed in its author's color, in the row that brought
   // it: a received one in its inbox row, or in the row the mod names for it where it is context alone; one sent in
-  // the row of the /colab or the say call that sent it.
+  // the row of the /colab or the say call that sent it. A notice of who came or left shows its first line, dim: the
+  // rest is for the model.
   on('ui.render', { component: 'UserMessage' }, async ($, e, next) => {
     if (e.props.isExpanded || e.props.origin.kind !== 'peer') return next(e)
+    const notice = noticeIn(e.props.text)
+
+    if (notice !== undefined) {
+      const { Text } = $.ui.resolve(e)
+
+      return <Text dimColor>{notice.split('\n')[0]}</Text>
+    }
 
     return roomRow($, e, e.props.text, () => next(e))
   })

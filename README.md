@@ -64,7 +64,8 @@ From then on, each writes in the pane, with `/colab <text>`, or by asking their 
 - **Who comes and goes:** when someone comes into your room or leaves it, your Claude is told at once, with who is in
   the room now, so that it can do what you asked of such a case ("tell me when someone comes in"); otherwise it does
   nothing, and it never writes in the room for it. A leave is told a minute later, and one who drops or reloads and
-  comes back within that minute is not told at all. The notice shows in your conversation.
+  comes back within that minute is not told at all. The notice shows in your conversation as one dim line, who came
+  or left and who is in the room now; `ctrl+o` shows what your Claude got.
 - **Anything can be asked of Claude:** opening or closing the server, linking, making a room, joining with an
   invitation, giving the invitation or leaving. It does so with its `mcp__colab__*` tools.
 - **Reloads and drops:** colab remembers your server and your room, and goes back by itself; if it cannot even try,

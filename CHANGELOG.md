@@ -15,6 +15,8 @@ The version follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   scrollbar and a line that counts the rows above and below (in English: Claude Code draws it), back through every
   message the room keeps, up to 200, where it showed the newest 40. It follows what comes in while it shows the
   latest message, and stays where you left it while scrolled back. Needs Claude Code 2.1.337 or later.
+- In your conversation, the notice that someone came into your room or left it is one dim line, who and who is in
+  the room now, where Claude Code drew 7 lines; your Claude still gets all of it, and `ctrl+o` shows it.
 
 ### Security
 

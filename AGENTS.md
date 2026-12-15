@@ -161,7 +161,9 @@ only `protocol.ts`; the CLI imports nothing of the mod.
   list (`rooms`). The mod tells its model of anyone else's through the inbox, which wakes it: a person may have asked
   their Claude to act on one (tell them, hand the newcomer work), and context, read only at the next turn, would come
   too late. The notice is addressed to no one and says who is in the room now; the rules (3) make it the model's turn
-  only for what its person asked of such a case. Its row carries no number, so the engine draws it. A leave is held
+  only for what its person asked of such a case. Its row, a notice the mod keeps the text of as it posts it, shows that text's first line, dim; the
+  engine draws it whole while expanded, and draws whole a row that only reads like one, which another session may
+  have sent. A leave is held
   for `(DEAD_AFTER + 1) × PING_EVERY`, a minute, the window in which the mod makes a dropped link again: one who comes
   back within it was never gone, so a reload or a drop tells nothing. A reload of this module forgets the leaves it
   held. The history keeps no comings and goings: whoever goes in late reads who is in from the pane and the `rooms`

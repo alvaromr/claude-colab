@@ -231,6 +231,19 @@ async function tellMove($: Engine, move: Move): Promise<Answer | undefined> {
 
   if (current.status !== 'on' || !isOthersMove(move, await readRoom($), current)) return undefined
   const members = membersAfter(await readRooms($), move).map(cleaned)
+  const text = `${MARK}${T.moved(whatOf(move), members, current.name)}`
 
-  return request($, 'inbox', { text: `${MARK}${T.moved(whatOf(move), members, current.name)}` })
+  notices.add(text)
+  return request($, 'inbox', { text })
 }
+
+// The notices of who came or left that this session posted to its inbox, whose rows show their first line alone.
+const notices = new Set<string>()
+
+/**
+ * The notice this session posted that the inbox row of `text` brings, whole and from a line's start, within the words
+ * the engine puts around what another session sends; none for any other row. A room's message cannot hold one, since
+ * its lines are quoted, and one that only reads like a notice may say more below its first line than the person sees.
+ */
+export const noticeIn = (text: string) =>
+  [...notices].find(notice => text.startsWith(notice) || text.includes(`\n${notice}`))
