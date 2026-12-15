@@ -9,6 +9,20 @@ import { TEXTS } from './strings'
 
 export type Engine = EngineInterface
 
+// The pane's id, under which the engine opens, draws and scrolls it.
+export const PANE = 'colab'
+
+/**
+ * Brings the pane's chat to its latest message, and keeps it there as more come in, until the person scrolls. A pane
+ * not on screen gets there once it is, so whether it moved now tells nothing. A chat left where it was is a smaller
+ * result, not a wrong one: a failure goes to the debug log, and what asked for the move goes on.
+ */
+export async function toLatest($: Engine) {
+  await $.ui.scroll({ in: PANE, to: 'end' }).catch((caught: unknown) => {
+    $.ui.log(T.notToLatest(String(caught)), { to: 'debug' })
+  })
+}
+
 // Opens every row this mod adds to the conversation, so its drawing finds them.
 export const MARK = '[colab] '
 // How many messages the pane's chat keeps.
@@ -45,7 +59,6 @@ const known = atom({ plugin: 'colab', key: 'known' } as const, [])
 const recent = atom({ plugin: 'colab', key: 'recent' } as const, [])
 const help = atom({ plugin: 'colab', key: 'help' } as const, false)
 const turnedDown = atom({ plugin: 'colab', key: 'turnedDown' } as const, {})
-const chatWheel = atom({ plugin: 'colab', key: 'chatWheel' } as const, [])
 const colors = atom({ plugin: 'colab', key: 'colors' } as const, {})
 const want = atom({ plugin: 'colab', key: 'want' } as const, null)
 const log = atom({ plugin: 'colab', key: 'log' } as const, [])
@@ -103,12 +116,6 @@ export function readTurnedDown($: Engine) {
 }
 export function updateTurnedDown($: Engine, change: (value: Record<string, string>) => Record<string, string>) {
   return update($, turnedDown, change)
-}
-export function readChatWheel($: Engine) {
-  return read($, chatWheel)
-}
-export function updateChatWheel($: Engine, change: (value: number[]) => number[]) {
-  return update($, chatWheel, change)
 }
 export function readColors($: Engine) {
   return read($, colors)

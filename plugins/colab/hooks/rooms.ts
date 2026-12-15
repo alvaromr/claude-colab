@@ -16,7 +16,7 @@ import {
   readWant,
   START_TIMEOUT,
   T,
-  updateChatWheel,
+  toLatest,
   updateRecent,
   withLeft,
   without,
@@ -74,8 +74,8 @@ export async function rejoin($: Engine, place: Place) {
  * comes with the room's history, which the server sends on going in.
  */
 async function enter($: Engine, place: Place) {
-  await updateChatWheel($, () => [])
   await enteredRoom($, place)
+  await toLatest($)
 }
 
 /** What the server answers on making or joining a room: the room, as it tells it. */

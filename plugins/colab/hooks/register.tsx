@@ -1,10 +1,21 @@
 import type { Register, RenderElement } from 'claude-code'
 
 import { markBusy, say, sentLine } from './messages'
-import { bubble, onPane, PANE, TITLE } from './pane'
+import { bubble, onPane, TITLE } from './pane'
 import { checkServer } from './server'
 import { start } from './session'
-import { type Engine, isNativeWindows, MARK, readColors, readLink, readLog, T, unattended } from './state'
+import {
+  type Engine,
+  isNativeWindows,
+  MARK,
+  PANE,
+  readColors,
+  readLink,
+  readLog,
+  T,
+  toLatest,
+  unattended,
+} from './state'
 import { type Input, onTools, toolName } from './tools'
 
 // The number a received message carries into the conversation, after the mark: its line in the log, which its row is
@@ -46,6 +57,7 @@ export const register: Register = on => {
         return { text: T.paneClosed }
       }
       await $.ui.open({ id: PANE, title: TITLE })
+      await toLatest($)
       unattended($, T.serverUnknown, checkServer($)) // opened or closed from another session meanwhile
 
       return { text: T.paneOpened }

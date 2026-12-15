@@ -1,6 +1,11 @@
 import { expect, mock, test } from 'claude-code/testing'
 
-import { fromBob, HERE, PANE, SEEDED, seed, statusLines, toasts, until } from './support.ts'
+import { fromBob, HERE, PANE, SEEDED, scrolls, seed, statusLines, toasts, until } from './support.ts'
+
+type Mounted = { findAll: (query: { type: 'Box' }) => Promise<{ props: Record<string, unknown> }[]> }
+/** The parts of a drawing that scroll by themselves. */
+const scrolling = async (ui: Mounted) =>
+  (await ui.findAll({ type: 'Box' })).filter(box => box.props.overflowY === 'scroll')
 
 test('unlinked, the pane offers both ways in: an invitation, or opening a server here', async $ => {
   for (const surface of ['terminal', 'desktop'] as const) {
@@ -46,101 +51,44 @@ test('the notes hide behind the i button, which shows them and hides them again'
   await ui.unmount()
 })
 
-test('the wheel moves the chat alone, back to older messages, while the header and controls stay', async ($, on) => {
+test('in a room the chat alone scrolls, every message the room keeps, while the header and the field stay', async ($, on) => {
   const state: Record<string, unknown> = {
     ...SEEDED,
     link: { ...(SEEDED.link as object), title: 'Oficina' },
-    log: Array.from({ length: 6 }, (_, i) => fromBob(i + 1, `mensaje ${i + 1}`)),
+    log: Array.from({ length: 200 }, (_, i) => fromBob(i + 1, `mensaje ${i + 1}`)),
   }
   on('state.get', (_, e, next) => (e.key in state ? { value: { value: state[e.key], version: 1 } } : next(e)))
-  // What the engine raises for the wheel, three rows up over the pane: the kit hands it on as given.
-  const wheel = { component: 'Pane', requestId: PANE.requestId, offset: 0, by: -3 }
-  on('ui.scroll', () => ({}))
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
 
-  expect(await ui.find({ type: 'Markdown', text: 'mensaje 6' })).toBeDefined()
-  await $.ui.scroll(wheel as never)
-  expect(await ui.find({ type: 'Markdown', text: 'mensaje 6' })).toBeUndefined()
-  expect(await ui.find({ type: 'Markdown', text: 'mensaje 5' })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: '↓ 1 newer message: scroll down with the wheel' })).toBeDefined()
+  // One part scrolls, which the engine moves with the wheel, the scroll keys and the mod's own moves.
+  expect(await scrolling(ui)).toHaveLength(1)
+  expect(await ui.findAll({ type: 'Markdown', text: /^mensaje \d+$/ })).toHaveLength(200)
   expect(await ui.find({ key: 'leave' })).toBeDefined()
   expect(await ui.find({ key: 'say' })).toBeDefined()
   await ui.unmount()
 })
 
-test('scrolled back as far as it goes, the chat holds to its oldest message, whole at the top', async ($, on) => {
-  const state: Record<string, unknown> = {
-    ...SEEDED,
-    log: Array.from({ length: 20 }, (_, i) => fromBob(i + 1, `mensaje ${i + 1}`)),
-  }
-  on('state.get', (_, e, next) => (e.key in state ? { value: { value: state[e.key], version: 1 } } : next(e)))
+test('scrolled back down to its latest message, the chat keeps up with what comes in again', async ($, on) => {
+  seed(on, { ...SEEDED })
+  const moved = scrolls(on)
   on('ui.scroll', () => ({}))
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
-  const anchors = async () => (await ui.findAll({ type: 'Box' })).map(box => box.props.justifyContent)
+  // What the engine raises as the person scrolls the chat, 100 rows of which 30 show.
+  const wheel = (offset: number, by: number) =>
+    $.ui.scroll({
+      component: 'Pane',
+      requestId: PANE.requestId,
+      offset,
+      by,
+      bodyRows: 30,
+      contentRows: 100,
+      origin: { kind: 'person' },
+    } as never)
 
-  expect(await anchors()).toContain('flex-end')
-  await $.ui.scroll({ component: 'Pane', requestId: PANE.requestId, offset: 0, by: -99 } as never)
-  expect(await ui.find({ type: 'Markdown', text: 'mensaje 1' })).toBeDefined()
-  expect(await anchors()).toContain('flex-start')
-  expect(await anchors()).not.toContain('flex-end')
-  await ui.unmount()
-})
-
-test('scrolled back past where it goes, a move down shows a newer message at once', async ($, on) => {
-  const state: Record<string, unknown> = {
-    ...SEEDED,
-    log: Array.from({ length: 20 }, (_, i) => fromBob(i + 1, `mensaje ${i + 1}`)),
-  }
-  on('state.get', (_, e, next) => (e.key in state ? { value: { value: state[e.key], version: 1 } } : next(e)))
-  on('ui.scroll', () => ({}))
-  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
-  const newer = async () => {
-    const line = await ui.find({ type: 'Text', text: /newer message/ })
-    return Number(/(\d+) newer/.exec(line?.text ?? '')?.[1])
-  }
-
-  await $.ui.scroll({ component: 'Pane', requestId: PANE.requestId, offset: 0, by: -99 } as never)
-  await $.ui.scroll({ component: 'Pane', requestId: PANE.requestId, offset: 0, by: -99 } as never)
-  const top = await newer()
-  expect(top).toBeGreaterThan(1)
-  await $.ui.scroll({ component: 'Pane', requestId: PANE.requestId, offset: 0, by: 3 } as never)
-  expect(await newer()).toBe(top - 1)
-  await ui.unmount()
-})
-
-test('a drawing of the pane writes nothing, and the wheel moves it from the first', async ($, on) => {
-  const state: Record<string, unknown> = {
-    ...SEEDED,
-    log: Array.from({ length: 20 }, (_, i) => fromBob(i + 1, `mensaje ${i + 1}`)),
-  }
-  on('state.get', (_, e, next) => (e.key in state ? { value: { value: state[e.key], version: 1 } } : next(e)))
-  on('ui.scroll', () => ({}))
-  const written: string[] = []
-  on('state.set', (_, e, next) => {
-    written.push(e.key)
-    return next(e)
-  })
-  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
-
-  expect(written).toEqual([])
-  await $.ui.scroll({ component: 'Pane', requestId: PANE.requestId, offset: 0, by: -3 } as never)
-  expect(await ui.find({ type: 'Text', text: '↓ 1 newer message: scroll down with the wheel' })).toBeDefined()
-  await ui.unmount()
-})
-
-test('the chat does not scroll back past its oldest message: no blank above it', async ($, on) => {
-  const state: Record<string, unknown> = {
-    ...SEEDED,
-    link: { ...(SEEDED.link as object), title: 'Oficina' },
-    log: [1, 2].map(n => fromBob(n, `mensaje ${n}`)),
-  }
-  on('state.get', (_, e, next) => (e.key in state ? { value: { value: state[e.key], version: 1 } } : next(e)))
-  on('ui.scroll', () => ({}))
-  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
-
-  await $.ui.scroll({ component: 'Pane', requestId: PANE.requestId, offset: 0, by: -9 } as never)
-  expect(await ui.find({ type: 'Markdown', text: 'mensaje 2' })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /newer message/ })).toBeUndefined()
+  await wheel(40, -30)
+  expect(moved, 'back, it stays where the person left it').toEqual([])
+  await wheel(70, 30)
+  expect(moved).toEqual(['to the latest'])
   await ui.unmount()
 })
 
@@ -177,6 +125,7 @@ test('on a server with no room: the rooms left there to go back to, and on this 
   }
   expect(await ui.find({ key: `recent:${B}` }), 'a room of another server').toBeUndefined()
   expect(await ui.find({ type: 'Markdown', text: 'de antes' }), 'no chat out of a room').toBeUndefined()
+  expect(await scrolling(ui), 'nor any part of it to scroll').toEqual([])
 
   await ui.press({ key: `recent:${A}` })
   expect(asked).toEqual([`join {"code":"${A}"}`, `create {"code":"${A}"}`])

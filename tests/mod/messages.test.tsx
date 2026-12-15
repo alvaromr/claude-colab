@@ -190,12 +190,14 @@ test('what was said before, turned down as context, is complained of', async ($,
 })
 
 test('what the person writes in the pane goes to the room, and its echo tells the model, as the person’s', async ($, on) => {
-  const { connect, clock } = await linkedAna($, on, ['Ana', 'Bob'])
+  const { connect, clock, moved } = await linkedAna($, on, ['Ana', 'Bob'])
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  const before = moved.length
 
   await ui.input({ key: 'say', text: 'mirad esto' })
   await until(clock, () => connect.asked.some(one => one.op === 'say'), 'said')
   expect(connect.asked.find(one => one.op === 'say')?.body).toEqual({ text: 'mirad esto', by: 'person' })
+  expect(moved.slice(before), 'the chat back at the latest, where it shows').toEqual(['to the latest'])
   connect.emit({ ev: 'message', ...ROOM, id: 1, from: 'Ana', by: 'person', color: 0, text: 'mirad esto', own: true })
   await until(clock, () => connect.asked.some(one => one.op === 'inbox'), 'the inbox reached')
   expect(String(connect.asked.find(one => one.op === 'inbox')?.body.text)).toMatch(

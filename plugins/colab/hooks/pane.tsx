@@ -1,11 +1,11 @@
-import type { On, PluginRenderInput, RenderInput, ResolveInput } from 'claude-code'
+import type { On, PluginRenderInput, ResolveInput } from 'claude-code'
 
 import { DEFAULT_PORT, INVITATION_PREFIX, isName, isPort } from '../cli/protocol'
 import type { Line, Link, Setup } from '../types'
 import { acceptInvitation, connect, disconnect, hostHere } from './link'
 import { sayFromPane } from './messages'
 import { copyInvitation, create, leave, rejoinRecent } from './rooms'
-import { colorOf, farthestBack, rowsOf, scrolledBack, wheeled } from './chat'
+import { colorOf } from './chat'
 import { closeServer, machine } from './server'
 import {
   type Answer,
@@ -14,7 +14,7 @@ import {
   isNativeWindows,
   isOwn,
   isSameServer,
-  readChatWheel,
+  PANE,
   readColors,
   readHelp,
   readHosted,
@@ -27,18 +27,13 @@ import {
   readSetup,
   readTurnedDown,
   T,
-  updateChatWheel,
+  toLatest,
   updateHelp,
   updateSetup,
   updateTurnedDown,
 } from './state'
 
-export const PANE = 'colab'
 export const TITLE = 'Colab'
-// How many of the messages the pane's chat keeps it draws at most: those that fit its height show.
-const CHAT_DRAWN = 40
-// The pane's drawing, as the engine asks for it: with the body's size.
-type PaneInput = RenderInput<'Pane'>
 
 /** How a message's author is named: the person by their name, their Claude as theirs. */
 const authorOf = (line: Pick<Line, 'from' | 'by'>) =>
@@ -56,7 +51,7 @@ export function bubble($: Engine, e: ResolveInput | PluginRenderInput, line: Lin
   const color = colorOf(painted[line.from])
 
   return (
-    // Never shrunk to fit: in the pane's chat, what does not fit is cut, not squeezed into lines that overlap.
+    // Never shrunk to fit: in the pane's chat, what does not fit scrolls, not squeezed into lines that overlap.
     <Box flexDirection="column" flexShrink={0} borderStyle="round" borderColor={color} paddingX={1}>
       <Text color={color} bold>
         {`${authorOf(line)}${line.to === undefined ? '' : ` → ${line.to}`}`}
@@ -224,12 +219,12 @@ async function entryView($: Engine, parts: Parts) {
 }
 
 /**
- * Linked: in no room, the way into one and off the server; in one, its chat. The pane takes its body's height
- * exactly, so it never scrolls as a whole: the header and its controls stay on top, the field to write in at the
- * bottom, and the chat between them scrolls by itself (the ui.scroll hook).
+ * Linked: in no room, the way into one and off the server; in one, its chat. In a room the header and its controls
+ * stay on top and the field to write in at the bottom, and the engine scrolls the chat between them, every message
+ * the log keeps, with the wheel and the scroll keys.
  */
-async function linkedView($: Engine, e: PaneInput, parts: Parts, current: Extract<Link, { status: 'on' }>) {
-  const { ui, server, isHelping, note, info, field, serving, invitationField } = parts
+async function linkedView($: Engine, e: ResolveInput, parts: Parts, current: Extract<Link, { status: 'on' }>) {
+  const { ui, server, note, info, field, serving, invitationField } = parts
   const { Box, Text, Button } = ui
   const here = await readRoom($)
   const mine = (await readRooms($)).find(one => one.code === here?.code)
@@ -245,11 +240,10 @@ async function linkedView($: Engine, e: PaneInput, parts: Parts, current: Extrac
     T.alsoNote,
   ]
   const left = (await readRecent($)).filter(one => isSameServer(one.server, current.server, server))
-  const { chat, back, reach } = await chatShown($, e, { here, inside, working, isHelping, notes, said, current })
 
   return (
-    <Box flexDirection="column" height={e.props.scroll?.bodyRows ?? 30} rowGap={1}>
-      <Box flexDirection="column" flexShrink={0} rowGap={1}>
+    <Box flexDirection="column" rowGap={1}>
+      <Box flexDirection="column" rowGap={1}>
         <Box flexDirection="column">
           <Box flexDirection="row" flexWrap="wrap" columnGap={1}>
             <Text>
@@ -302,31 +296,24 @@ async function linkedView($: Engine, e: PaneInput, parts: Parts, current: Extrac
         {here === null && isOwn(current.server, server) && serving}
         {note(notes.at(-1) ?? '')}
       </Box>
-      <Box flexDirection="column" flexGrow={1} flexShrink={1} rowGap={1}>
-        {here === null ? (
-          <Text dimColor>{T.noRoomYet}</Text>
-        ) : (
-          <Text>
-            <Text bold>{T.chatOf(here.label)}</Text>
-            <Text dimColor>{T.inRoom(inside.join(', '))}</Text>
-            {working.map(name => (
-              <Text key={`busy:${name}`} color={colorOf(painted[name])}>
-                {T.atWork(name)}
-              </Text>
-            ))}
-          </Text>
-        )}
-        {/* Held to the bottom, where the latest come in; scrolled back as far as it goes, held to the top, so that
-            the oldest message shows whole and what the rows' reckoning missed is cut below it, not above. */}
-        <Box
-          flexDirection="column"
-          flexGrow={1}
-          flexShrink={1}
-          overflow="hidden"
-          justifyContent={back > 0 && back === reach ? 'flex-start' : 'flex-end'}
-        >
-          {here !== null && said.length === 0 && <Text dimColor>{T.noMessages}</Text>}
-          {chat.map(line =>
+      {here === null ? (
+        <Text dimColor>{T.noRoomYet}</Text>
+      ) : (
+        <Text>
+          <Text bold>{T.chatOf(here.label)}</Text>
+          <Text dimColor>{T.inRoom(inside.join(', '))}</Text>
+          {working.map(name => (
+            <Text key={`busy:${name}`} color={colorOf(painted[name])}>
+              {T.atWork(name)}
+            </Text>
+          ))}
+        </Text>
+      )}
+      {/* Its right padding holds the scrollbar the engine draws on hover. */}
+      {here !== null && (
+        <Box flexDirection="column" overflowY="scroll" rowGap={1} paddingRight={3}>
+          {said.length === 0 && <Text dimColor>{T.noMessages}</Text>}
+          {said.map(line =>
             line.gap ? (
               <Text key={`gap:${line.n}`} dimColor>
                 {T.gap}
@@ -336,77 +323,24 @@ async function linkedView($: Engine, e: PaneInput, parts: Parts, current: Extrac
             ),
           )}
         </Box>
-      </Box>
-      <Box flexDirection="column" flexShrink={0}>
-        {back > 0 && <Text dimColor>{T.newer(back)}</Text>}
-        {here !== null &&
-          field('say', '›', '', T.sayHint, value => {
-            if (value === '') return T.sayNothing
-            // What is said shows in the chat: only a failure is told, and what failed stays in the field.
-            void sayFromPane($, value).then(async sent => {
-              if (sent.ok) return
-              await keepInField($, 'say', value)
-              $.ui.toast(sent.error ?? T.notSentToast)
-            })
+      )}
+      {here !== null &&
+        field('say', '›', '', T.sayHint, value => {
+          if (value === '') return T.sayNothing
+          // What is said shows in the chat: only a failure is told, and what failed stays in the field.
+          void sayFromPane($, value).then(async sent => {
+            if (sent.ok) return
+            await keepInField($, 'say', value)
+            $.ui.toast(sent.error ?? T.notSentToast)
+          })
 
-            return undefined
-          })}
-      </Box>
+          return undefined
+        })}
     </Box>
   )
 }
 
-/**
- * The messages the chat has room for, `back` from the latest, and how far back it may go: the rows of everything but
- * the chat, as the pane wraps them, leave it the rest of the body's height, and the wheel's moves lead back within it.
- */
-async function chatShown(
-  $: Engine,
-  e: PaneInput,
-  view: {
-    here: { label: string } | null
-    inside: string[]
-    working: string[]
-    isHelping: boolean
-    notes: string[]
-    said: Line[]
-    current: Extract<Link, { status: 'on' }>
-  },
-) {
-  const { here, inside, working, isHelping, notes, said, current } = view
-  const columns = e.props.bodyColumns
-  // In a room the pane is its chat: the way in and out of rooms and servers is the pane's without one.
-  const controls = here === null ? `[ ${T.disconnect} ] [ ${T.newRoom} ]` : `[ ${T.copyInvitation} ] [ ${T.leaveRoom} ]`
-  const heading = `● ${T.whereAmI(current.name, current.title, current.server)} i`
-  const titleLine =
-    here === null
-      ? T.noRoomYet
-      : T.chatOf(here.label) + T.inRoom(inside.join(', ')) + working.map(name => T.atWork(name)).join('')
-  const fixed =
-    rowsOf(heading, columns) +
-    rowsOf(controls, columns) +
-    (here === null ? 1 : 0) + // the invitation's field
-    rowsOf(titleLine, columns) +
-    1 + // the row apart from the chat
-    // the rows apart between the header's groups: who, the controls, the invitation, the note
-    1 +
-    (here === null ? 1 : 0) +
-    (isHelping ? 1 : 0) +
-    (isHelping ? notes.reduce((rows, text) => rows + rowsOf(text, columns), 0) : 0) +
-    1 + // the field to write in
-    2 // the gaps between the parts
-  const rows = (e.props.scroll?.bodyRows ?? 30) - fixed
-  const moves = await readChatWheel($)
-  // Back no further than where the oldest messages still fill the chat: no blank above them. Scrolled back, the
-  // line of the newer messages takes a row of the chat's.
-  const reachIn = (room: number) => farthestBack(said, columns, room, T.gap)
-  const reach = reachIn(scrolledBack(moves, reachIn(rows)) > 0 ? rows - 1 : rows)
-  const back = scrolledBack(moves, reach)
-
-  return { chat: said.slice(Math.max(0, said.length - back - CHAT_DRAWN), said.length - back), back, reach }
-}
-
-/** The pane's hooks: its drawing and its chat's scrolling. */
+/** The pane's hooks: its drawing, and its chat kept up with what comes in. */
 export function onPane(on: On) {
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const cannot = e.surface === 'mobile' ? T.mobile : isNativeWindows ? T.nativeWindows : undefined
@@ -425,18 +359,13 @@ export function onPane(on: On) {
     return linkedView($, e, parts, current)
   })
 
-  // While the pane shows a room, the wheel moves its chat, not the pane: the header and the controls stay.
-  on('ui.scroll', { requestId: PANE }, async ($, e, next) => {
-    const here = await readRoom($)
+  // Scrolled back, the chat stays where the person left it as messages come in; scrolled down to its latest again, it
+  // keeps up with them again, which the engine does only until the window first moves.
+  on('ui.scroll', { requestId: PANE, origin: { kind: 'person' } }, async ($, e, next) => {
+    const moved = await next(e)
 
-    if (here === null || (await readLink($)).status !== 'on') return next(e)
-    // About one message every three rows the wheel moves; up, by < 0, goes back to older ones. How far back that
-    // leads, the drawing reckons, which alone knows how much of the chat has room.
-    const step = Math.sign(e.by) * Math.max(1, Math.round(Math.abs(e.by) / 3))
-    const count = (await readLog($)).filter(line => line.code === here.code).length
+    if (moved.deny === undefined && e.offset >= e.contentRows - e.bodyRows) await toLatest($)
 
-    await updateChatWheel($, moves => wheeled(moves, -step, count))
-
-    return {}
+    return moved
   })
 }

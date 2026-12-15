@@ -9,6 +9,13 @@ The version follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - `/colab` with no text closes the pane while it shows; otherwise it opens it, as before.
 
+### Changed
+
+- The pane's chat scrolls as Claude Code scrolls a pane: with the wheel and Page Up and Page Down, by rows, with a
+  scrollbar and a line that counts the rows above and below (in English: Claude Code draws it), back through every
+  message the room keeps, up to 200, where it showed the newest 40. It follows what comes in while it shows the
+  latest message, and stays where you left it while scrolled back. Needs Claude Code 2.1.337 or later.
+
 ### Security
 
 - The CLI's `serve` and `status` no longer print the server's key (`key`): run by hand or through Claude, they left

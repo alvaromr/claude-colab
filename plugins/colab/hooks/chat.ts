@@ -1,6 +1,5 @@
 // What a message of the room becomes on its way in, who it is for, how the chat's log keeps it, who is in the room
-// after someone comes or goes, how much of the pane's chat it takes and how far back the wheel's moves lead it. Pure,
-// with no engine: Node tests it, with coverage and mutation.
+// after someone comes or goes. Pure, with no engine: Node tests it, with coverage and mutation.
 
 /** A line of the chat's log, as far as its order, its gaps and telling its messages apart need. */
 type Logged = { n: number; code: string; key?: string; gap?: true }
@@ -117,42 +116,3 @@ export const quoted = (text: string) =>
 const COLORS = ['#4E9BF5', '#E5A33B', '#4CB782', '#C678DD', '#E06C75', '#2BB5C2', '#D4B83A', '#9C8BF0']
 /** The color of the connection numbered `n`; the theme's own for one with no number yet, or none of a server's. */
 export const colorOf = (n: number | undefined) => COLORS[Number(n) % COLORS.length] ?? 'suggestion'
-
-/** About how many rows `text` takes wrapped at `columns`, each of its lines on its own. */
-export const rowsOf = (text: string, columns: number) =>
-  text.split('\n').reduce((rows, part) => rows + Math.max(1, Math.ceil(part.length / Math.max(1, columns))), 0)
-
-/**
- * How many of the newest messages the chat may scroll past and still have the older ones fill its `rows`: a box
- * takes its borders, its author's line and its text, wrapped inside its borders and padding, and a row apart; a gap
- * takes the line `gap` says.
- */
-export function farthestBack(lines: { text: string; gap?: true }[], columns: number, rows: number, gap: string) {
-  let filled = 0
-
-  for (const [shown, line] of lines.entries()) {
-    filled += (shown === 0 ? 0 : 1) + (line.gap ? rowsOf(gap, columns) : 3 + rowsOf(line.text, columns - 4))
-    if (filled >= rows) return lines.length - shown - 1
-  }
-
-  return 0
-}
-
-/**
- * How many of the newest messages the chat has scrolled past after the wheel's `moves`, each so many messages back
- * (> 0) or forward, taken in turn and held between the latest and `reach`: as far as the drawing finds it goes, so that
- * a move the other way shows at once.
- */
-export const scrolledBack = (moves: readonly number[], reach: number) =>
-  moves.reduce((back, by) => Math.min(Math.max(0, back + by), reach), 0)
-
-/**
- * The wheel's `moves` with one more, `by` messages back: joined to the last when the same way, which changes nothing
- * of where they lead; none once they lead to the latest, whatever the chat has room for, since past the oldest of its
- * `count` messages it goes nowhere.
- */
-export function wheeled(moves: readonly number[], by: number, count: number) {
-  const last = moves.at(-1) ?? 0 // none goes no way, which no move of the wheel does
-  const next = Math.sign(last) === Math.sign(by) ? [...moves.slice(0, -1), last + by] : [...moves, by]
-  return scrolledBack(next, Math.max(0, count - 1)) === 0 ? [] : next
-}

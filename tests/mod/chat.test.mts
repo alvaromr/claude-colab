@@ -1,20 +1,16 @@
-// Runs with Vitest, as the CLI's: what a message becomes on its way in, and what the chat makes room for.
+// Runs with Vitest, as the CLI's: what a message becomes on its way in, and how the chat keeps it.
 import assert from 'node:assert/strict'
 import { test } from 'vitest'
 import {
   appended,
   cleaned,
   colorOf,
-  farthestBack,
   isForMe,
   lineOf,
   membersAfter,
   membersIn,
   quoted,
-  rowsOf,
-  scrolledBack,
   shownTo,
-  wheeled,
   withHistory,
 } from '../../plugins/colab/hooks/chat.ts'
 
@@ -150,51 +146,4 @@ test('each connection takes the color of its number, round again past the last; 
   assert.equal(colorOf(8), '#4E9BF5')
   assert.equal(colorOf(undefined), 'suggestion')
   assert.equal(colorOf(-1), 'suggestion', 'nor one no server gives')
-})
-
-test('a text takes a row per line, more where a line wraps, and never none', () => {
-  assert.equal(rowsOf('', 10), 1)
-  assert.equal(rowsOf('a'.repeat(10), 10), 1)
-  assert.equal(rowsOf('a'.repeat(11), 10), 2)
-  assert.equal(rowsOf('uno\ndos', 10), 2)
-  assert.equal(rowsOf('abc', 0), 3, 'no columns: one a character')
-})
-
-test('the chat scrolls back only as far as the older messages still fill its rows', () => {
-  // Oldest first, as the log keeps them: each box takes 3 rows and its text, and a row apart.
-  const lines = [{ text: 'uno' }, { text: 'dos' }, { text: '', gap: true as const }, { text: 'tres' }]
-  assert.equal(farthestBack(lines, 20, 100, 'hueco'), 0, 'they do not even fill it')
-  assert.equal(farthestBack(lines, 20, 4, 'hueco'), 3, 'the oldest alone fills it: the other 3 may be passed')
-  assert.equal(farthestBack(lines, 20, 5, 'hueco'), 2, 'the second, a row apart, fills it')
-  assert.equal(farthestBack(lines, 20, 9, 'hueco'), 2)
-  assert.equal(farthestBack(lines, 20, 10, 'hueco'), 1, 'and the gap, a row of its own and one apart')
-  assert.equal(farthestBack(lines, 20, 11, 'hueco'), 1)
-  assert.equal(farthestBack(lines, 20, 15, 'hueco'), 0, 'all of them fill it')
-  assert.equal(farthestBack(lines, 4, 10, 'h'.repeat(9)), 2, 'a gap wrapped takes its rows')
-  assert.equal(farthestBack([], 20, 1, 'hueco'), 0)
-})
-
-test('the chat shows each move of the wheel in turn, held between the latest and as far back as it goes', () => {
-  assert.equal(scrolledBack([], 5), 0, 'unmoved, the latest')
-  assert.equal(scrolledBack([3], 5), 3)
-  assert.equal(scrolledBack([9], 5), 5, 'no further back than it goes')
-  assert.equal(scrolledBack([9, -1], 5), 4, 'and from there, forward at once')
-  assert.equal(scrolledBack([2, -5], 5), 0, 'no further forward than the latest')
-  assert.equal(scrolledBack([2, -5, 1], 5), 1, 'and from there, back at once')
-  assert.equal(scrolledBack([3, -1], 0), 0, 'nowhere to go when it all fits')
-})
-
-test('the wheel keeps its moves, a move the same way as the last joined to it, and none once at the latest', () => {
-  assert.deepEqual(wheeled([], 2, 10), [2])
-  assert.deepEqual(wheeled([2], 1, 10), [3], 'the same way')
-  assert.deepEqual(wheeled([3], -1, 10), [3, -1], 'the other way')
-  assert.deepEqual(wheeled([3, -1], -1, 10), [3, -2])
-  assert.deepEqual(wheeled([3, -2], -1, 10), [], 'back at the latest, whatever the chat has room for')
-  assert.deepEqual(wheeled([3], -5, 10), [])
-  assert.deepEqual(wheeled([], -1, 10), [], 'forward from the latest')
-  // Past its oldest message no chat goes, whatever its size: from there forward is forward.
-  assert.deepEqual(wheeled([20], -5, 10), [20, -5])
-  assert.deepEqual(wheeled([20, -5], -4, 10), [])
-  assert.deepEqual(wheeled([], 1, 1), [], 'one message: nowhere back to go')
-  assert.deepEqual(wheeled([], 1, 0), [])
 })

@@ -1,6 +1,6 @@
 import { expect, mock, test } from 'claude-code/testing'
 
-import { linkedAna, NO_NODE, SEEDED, SERVER_UNKNOWN, statusLines, until } from './support.ts'
+import { linkedAna, NO_NODE, SEEDED, SERVER_UNKNOWN, scrolls, statusLines, until } from './support.ts'
 
 // A row of the conversation that a user message, the inbox's or the person's, draws.
 const userRow = (text: string, kind: 'peer' | 'composer') =>
@@ -47,6 +47,7 @@ test('/colab closes the pane while it shows, and opens it while it hides behind 
     closed.push(e.id)
     return { value: undefined }
   })
+  const moved = scrolls(on)
   const colab = () =>
     $.command.run({
       command: 'colab',
@@ -61,6 +62,7 @@ test('/colab closes the pane while it shows, and opens it while it hides behind 
   panes = [{ ...pane, isShown: false }]
   expect((await colab()).text).toBe('colab pane open.')
   expect([opened, closed]).toEqual([['colab'], ['colab']])
+  expect(moved, 'opened at the chat’s latest message').toEqual(['to the latest'])
   await clock.settle()
 })
 

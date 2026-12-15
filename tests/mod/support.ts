@@ -73,6 +73,22 @@ export function toasts(on: Parameters<TestBody>[1]) {
   return told
 }
 
+/**
+ * The times the plugin asks to bring its chat to the latest message. The kit lets no test answer a plugin's
+ * `$.ui.scroll`, which it rejects, so each ask shows as the line the plugin writes to the debug log then.
+ */
+export function scrolls(on: Parameters<TestBody>[1]) {
+  const asked: string[] = []
+  on('ui.log', (_, e) => {
+    if (e.to === 'debug' && e.text.startsWith('colab: could not bring the chat to its latest message: ')) {
+      asked.push('to the latest')
+    }
+    return { value: undefined }
+  })
+
+  return asked
+}
+
 // What the CLI answers on a machine where it cannot run, and what the mod pins on its status line then.
 export const NO_NODE = { exitCode: 127, stdout: '', stderr: 'node: orden no encontrada' }
 export const SERVER_UNKNOWN = 'Could not tell whether this machine has a server: node: orden no encontrada'
@@ -249,6 +265,7 @@ export function session(on: Parameters<TestBody>[1], answers: Record<string, Rec
     return appending.deny === undefined ? next(e) : { deny: appending.deny }
   })
   const connect = fakeConnect(on, { create: { ok: true, ...ROOM, members: ['Ana'] }, ...answers })
+  const moved = scrolls(on)
 
-  return { state, connect, appended, named, appending, clock, cli }
+  return { state, connect, appended, named, appending, clock, cli, moved }
 }

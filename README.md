@@ -14,9 +14,9 @@ settings. People in one room may use different languages.
 
 ## Requirements
 
-- **Claude Code 2.1.333 or later:** that version lets colab show in your conversation what reaches your Claude as
-  context, and tell Claude Code which of its tools only read and which cannot be undone
-  ([Claude Code's changelog](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)).
+- **Claude Code 2.1.337 or later:** that version lets the pane scroll its chat alone; 2.1.333 lets colab show in
+  your conversation what reaches your Claude as context, and tell Claude Code which of its tools only read and which
+  cannot be undone ([Claude Code's changelog](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)).
 - **Node.js 26 or later**, on the `PATH` as `node`.
 - **macOS, Linux, or WSL on Windows:** each session talks to its link process over a Unix socket, in a folder only its
   user may open. Native Windows is not supported: there, colab says to run Claude Code and colab inside WSL.
@@ -48,6 +48,10 @@ From then on, each writes in the pane, with `/colab <text>`, or by asking their 
 - **Pane (`/colab`):** the room's chat, who is in it and whose Claude is at work. It goes step by step: from not
   linked, to linked to a server, to in a room. The **i** button shows or hides each part's help. `/colab` again
   closes it, as do its ✕ and `ctrl+x x` while it has the keyboard (`ctrl+x tab`); closing it leaves you in your room.
+- **Scrolling the chat:** in a room, only the chat scrolls, with the wheel or Page Up and Page Down, back through
+  every message the room keeps; the controls above it and the field to write in stay put. It follows what comes in
+  while it shows the latest message; scrolled back, it stays where you left it, and a line under it counts the rows
+  above and below, in English whatever your language (Claude Code draws it).
 - **Writing:** in the pane's field, with `/colab <text>`, or by asking Claude to say it in the room.
 - **What arrives:** a message for you (addressed to you, or any in a room of 2) shows in your conversation, framed in
   its author's color, and wakes your Claude to judge it. The rest reaches your Claude as context, without waking it:

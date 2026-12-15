@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { CODE, fromBob, HERE, linkedAna, PANE, ROOM, SEEDED, seed } from './support.ts'
+import { CODE, fromBob, HERE, linkedAna, PANE, ROOM, SEEDED, scrolls, seed } from './support.ts'
 
 test('going back into a room leaves the chat as it was: what was said away comes with the room’s history', async ($, on) => {
   const state: Record<string, unknown> = {
@@ -13,11 +13,13 @@ test('going back into a room leaves the chat as it was: what was said away comes
   seed(on, state)
   const joined = JSON.stringify({ ok: true, ...HERE, members: ['Alice'] })
   on('http.fetch', () => ({ value: { status: 200, ok: true, headers: {}, text: joined } }))
+  const moved = scrolls(on)
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
 
   await ui.press({ key: `recent:${CODE}` })
   expect(state.room).toEqual(HERE)
   expect(state.log).toEqual([fromBob(1, 'hola')])
+  expect(moved, 'its chat at the latest message').toEqual(['to the latest'])
   await ui.unmount()
 })
 

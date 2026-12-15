@@ -82,7 +82,7 @@ connectivity between machines is not the mod's business.
 - The mod, in `hooks/`, its decisions apart from its hooks into the engine. Pure, with no engine, so that Node tests
   them with coverage and mutation: `addresses.ts`, which addresses reach which server, and the servers and rooms kept
   to go back to; `chat.ts`, what a message becomes on its way in, who it is for, how the log keeps it and what a
-  room's history adds to it, who is in a room after someone comes or goes, how much of the chat it takes and how far back the wheel's moves lead it; `linking.ts`, what connect and the CLI say, and
+  room's history adds to it, and who is in a room after someone comes or goes; `linking.ts`, what connect and the CLI say, and
   whether a link that ends is made again. On the engine, which they hand their work to: `register.tsx`, its entry
   point, with the conversation's rows; `session.ts`, its start; `link.ts`, the link: connect's process and its events;
   `rooms.ts`, the session's rooms, and the way back into one after a reload or a drop; `messages.ts`, the chat, and
@@ -107,7 +107,13 @@ only `protocol.ts`; the CLI imports nothing of the mod.
   or open this machine's own. **Server** (linked, in no room): make a room, go back to one left, paste an invitation,
   disconnect and, on one's own server, close it. **Room**: only the chat, with who is in and whose Claude is at work
   (any turn of theirs while in the room: a room is for working together), copy its invitation and leave, which leads
-  to the server view. No web pages.
+  to the server view. No web pages. In a room the chat is the pane's one `Box` of `overflowY="scroll"`, every line
+  the log keeps of the room: the engine scrolls it (wheel, scroll keys) and counts the rows past its edges, in English
+  alone, while the header and the field stay. Opening the pane, going into a room and writing in the pane bring it to
+  the latest message (`toLatest`, `$.ui.scroll`), whose end the engine follows until the window moves; a ui.scroll
+  hook brings it back there when the person scrolls down to it, so that it follows again. The test kit lets no test
+  answer the mod's `$.ui.scroll` and rejects it: so `toLatest` writes a failure to the debug log and goes on, and the
+  tests see each move by that line.
 - **Rooms by invitation:** a room is its secret, random code, which identifies it everywhere (going in, going back,
   the chat); its number is only for people to read. Only who has the code gets in, and each connection sees only its
   room. The invitation (what it joins: `README.md`, Concepts) goes by another channel, never through the room. A room lasts as long as the server, empty too; after a restart, it is made again by its code.
