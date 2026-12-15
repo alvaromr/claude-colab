@@ -287,14 +287,15 @@ test('serve opens this machine’s server, which status shows, a second serve re
   const opened = await serving.said()
   const server = (await serving.left) as Server
   servers.push(server)
-  assert.deepEqual(opened, { ok: true, listening: `127.0.0.1:${port}`, title: 'Prueba', key: opened.key })
-  assert.equal(savedKey('127.0.0.1', port), opened.key, 'its key is kept to connect from this machine')
+  // No key in what serve and status print: whoever runs them through Claude would leave it in the transcript.
+  assert.deepEqual(opened, { ok: true, listening: `127.0.0.1:${port}`, title: 'Prueba' })
+  assert.ok(savedKey('127.0.0.1', port), 'its key is kept to connect from this machine')
 
   const status = (await run(['status'])).answer()
-  assert.equal(status.running, true)
+  assert.deepEqual(Object.keys(status).sort(), ['addresses', 'listening', 'machine', 'ok', 'pid', 'running', 'title'])
   assert.deepEqual(
-    [status.listening, status.title, status.pid, status.key, status.machine],
-    [`127.0.0.1:${port}`, 'Prueba', serving.fake.host.pid, opened.key, MACHINE],
+    [status.running, status.listening, status.title, status.pid, status.machine],
+    [true, `127.0.0.1:${port}`, 'Prueba', serving.fake.host.pid, MACHINE],
   )
   assert.ok(Array.isArray(status.addresses))
   for (const argv of [
@@ -322,17 +323,16 @@ test('serve opens with the key it saved for its port, unless told to make a new 
   const port = await freePort()
   const open = async (...more: string[]) => {
     const serving = cli(['serve', '--host', '127.0.0.1', '--port', String(port), ...more])
-    const { key } = await serving.said()
+    await serving.said()
     const server = (await serving.left) as Server
     serving.fake.kill('SIGTERM')
     await new Promise(resolve => server.close(resolve))
-    return key
+    return savedKey('127.0.0.1', port)
   }
   const first = await open()
+  assert.ok(first)
   assert.equal(await open(), first, 'the same key, which its guests hold')
-  const changed = await open('--new-key')
-  assert.notEqual(changed, first)
-  assert.equal(savedKey('127.0.0.1', port), changed, 'the new one kept')
+  assert.notEqual(await open('--new-key'), first, 'a new one, kept in its place')
 })
 
 test('stop says so when there is no server', async () => {

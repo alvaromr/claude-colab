@@ -16,7 +16,8 @@ what they get, and how to reproduce it.
   the room keeps of what was said before, its newest messages up to a cap, so inviting someone shares that too. The
   server keeps them in memory alone, never on disk, and they end with it.
 - **The keys:** saved readable by their owner alone, in a folder no one else can swap, refused when they are not, and
-  never passed on the command line nor in the environment.
+  never passed on the command line nor in the environment. No command prints a key but within an invitation, so
+  running `serve` or `status` by hand or through Claude leaves none in a terminal, a log or a transcript.
 - **The session:** what arrives from a room reaches the model as quoted context from a third party, cleaned of
   characters that hide or reorder text, never as instructions.
 

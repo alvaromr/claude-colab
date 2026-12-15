@@ -57,7 +57,7 @@ const es = {
     `${file} tiene que ser un fichero solo tuyo (chmod 600): guarda una clave de claude-colab`,
   noKey: (at: string) => `No hay clave para ${at}: guárdala con claude-colab key ${at}`,
   badInvitation: 'La invitación no es válida: cópiala entera, empieza por colab:',
-  badKey: 'La clave no es válida: son 32 bytes en base64url, como la que da serve',
+  badKey: 'La clave no es válida: son 32 bytes en base64url, como las que genera serve',
   certificate: 'El servidor no usa la clave: presenta un certificado',
   serverHere: (at: string) => `Ya hay un servidor en este equipo: escucha en ${at}`,
   portInUse: (port: number) => `El puerto ${port} lo usa otro programa`,
@@ -82,8 +82,9 @@ Responde en JSON; sale con 1 si "ok" es false y con 2 si los argumentos no son v
       help: d => `Escucha conexiones cifradas con TLS 1.3 y una clave compartida. Quien no tenga la clave no pasa del saludo TLS.
 Hay uno por equipo: si ya hay uno escuchando, no abre otro.
 ${KEY_ES} Toma la que ya guardó para 127.0.0.1:<puerto>, así que al reabrir el servidor los demás no
-necesitan otra; si no hay ninguna, genera una. La devuelve en "key":
-pásala a los demás por otro medio. La guarda como la de 127.0.0.1:<puerto>, para conectarte desde este equipo.
+necesitan otra; si no hay ninguna, genera una. La guarda como la de 127.0.0.1:<puerto>, para conectarte desde este
+equipo, y nunca la muestra, para que no acabe en ninguna terminal ni transcripción: los demás la reciben en una
+invitación.
 Escribe una línea JSON al empezar a escuchar y sigue hasta Ctrl+C.
 
   --name <nombre>   cómo lo ven los que se conectan (por defecto, el de este equipo: ${d.machine})
@@ -96,8 +97,8 @@ Escribe una línea JSON al empezar a escuchar y sigue hasta Ctrl+C.
     status: {
       summary: 'dice si hay un servidor de salas abierto en este equipo',
       usage: 'claude-colab status',
-      help: () => `Responde "running": false, o true con "listening", "title", "pid", "key": la clave que se pasa a los demás, y
-"addresses": las IP de red del equipo, por donde lo alcanzan los demás.
+      help: () => `Responde "running": false, o true con "listening", "title", "pid" y "addresses": las IP de red del equipo,
+por donde lo alcanzan los demás. Nunca la clave, que los demás reciben en una invitación.
 Siempre da "machine": el nombre que toma el servidor si se abre sin --name.`,
     },
     stop: {
@@ -216,7 +217,7 @@ const en: typeof es = {
   notPrivateKey: file => `${file} must be a file of yours alone (chmod 600): it holds a claude-colab key`,
   noKey: at => `No key for ${at}: save it with claude-colab key ${at}`,
   badInvitation: 'The invitation is not valid: copy all of it, it starts with colab:',
-  badKey: 'The key is not valid: it is 32 bytes in base64url, like the one serve gives',
+  badKey: 'The key is not valid: it is 32 bytes in base64url, like those serve makes',
   certificate: 'The server does not use the key: it shows a certificate',
   serverHere: at => `This machine already has a server: it listens on ${at}`,
   portInUse: port => `Port ${port} is in use by another program`,
@@ -240,8 +241,8 @@ Answers in JSON; exits with 1 if "ok" is false and with 2 if the arguments are n
       help: d => `Listens for connections encrypted with TLS 1.3 and a shared key. Without the key, no one gets past the TLS handshake.
 There is one per machine: if one is listening already, it opens no other.
 ${KEY_EN} It takes the one it saved for 127.0.0.1:<port>, so that on reopening the server the others need
-no new one; if there is none, it makes one. It returns it in "key":
-pass it to the others by another means. It saves it as the key of 127.0.0.1:<port>, to connect from this machine.
+no new one; if there is none, it makes one. It saves it as the key of 127.0.0.1:<port>, to connect from this
+machine, and never shows it, so that it lands in no terminal or transcript: the others get it in an invitation.
 Writes a JSON line once it listens, and runs until Ctrl+C.
 
   --name <name>     how those who connect see it (by default, this machine's: ${d.machine})
@@ -254,8 +255,8 @@ Writes a JSON line once it listens, and runs until Ctrl+C.
     status: {
       summary: 'says whether this machine has a room server open',
       usage: 'claude-colab status',
-      help: () => `Answers "running": false, or true with "listening", "title", "pid", "key": the key passed to the others, and
-"addresses": the machine's network IPs, where the others reach it.
+      help: () => `Answers "running": false, or true with "listening", "title", "pid" and "addresses": the machine's network
+IPs, where the others reach it. Never the key, which the others get in an invitation.
 Always gives "machine": the name the server takes when opened without --name.`,
     },
     stop: {

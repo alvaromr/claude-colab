@@ -3,7 +3,7 @@
 // channel to the serve it starts in the background.
 import assert from 'node:assert/strict'
 import { type ChildProcess, execFile, spawn, spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import net, { type AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -28,6 +28,12 @@ after(() => {
   spawnSync('pkill', ['-KILL', '-f', RUN])
   rmSync(home, { recursive: true, force: true })
 })
+
+/** The key this machine's server saved for itself on `port`, read as connect reads it; undefined when there is none. */
+const savedKey = (port: number | string) => {
+  const file = join(home, '.claude-colab', 'keys', encodeURIComponent(`127.0.0.1:${port}`))
+  return existsSync(file) ? readFileSync(file, 'utf8').trim() : undefined
+}
 
 /** One command to its end: its exit code, and its output, as JSON when it is. */
 function run(args: string[], stdin?: string, more: Record<string, string> = {}) {
@@ -104,7 +110,8 @@ test('one serve, two people: a room, its invitation, what they say, and the serv
 
   const status = await run(['status'])
   assert.equal(status.answer.running, true)
-  assert.equal(status.answer.key, opened.key, 'the key is kept to connect from this machine')
+  assert.ok(savedKey(port), 'the key is kept to connect from this machine')
+  assert.deepEqual(['key' in opened, 'key' in status.answer], [false, false], 'and printed by neither')
   assert.match((await run(serve('--port', String(await freePort())))).stderr, /Ya hay un servidor/)
 
   const socket = (name: string) => join(home, `${name}.sock`)
@@ -166,7 +173,11 @@ test('serve in the background answers once it listens, and keeps its key unless 
     assert.equal(opened.code, 0, opened.stderr)
     assert.equal(opened.answer.listening, `127.0.0.1:${port}`)
     assert.equal((await run(['status'])).answer.running, true)
-    keys.push(opened.answer.key)
+    const key = savedKey(port)
+    keys.push(key)
+    const printed = opened.stdout + readFileSync(join(home, '.claude-colab', 'server.log'), 'utf8')
+    assert.ok(key)
+    assert.equal(printed.includes(key), false, 'its key is in neither its answer nor its log')
     assert.equal((await run(['stop'])).code, 0)
   }
   assert.equal(keys[1], keys[0], 'opened again, it keeps its key')

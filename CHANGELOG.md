@@ -9,6 +9,13 @@ The version follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - `/colab` with no text closes the pane while it shows; otherwise it opens it, as before.
 
+### Security
+
+- The CLI's `serve` and `status` no longer print the server's key (`key`): run by hand or through Claude, they left
+  it in the terminal, in the background server's log, or in the conversation's transcript. The others get it, as
+  before, in an invitation. Whoever ran either through Claude may open the server again with `--new-key`, which
+  turns away the key already given out: invitations made before stop working.
+
 ## [0.4.0] - 2026-12-04
 
 ### Added

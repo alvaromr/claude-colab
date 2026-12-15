@@ -23,7 +23,6 @@ import {
   runningServer,
   type ServerProcess,
   saveKey,
-  savedKey,
   SERVER_LOG,
   serverEnded,
   serverKey,
@@ -163,7 +162,7 @@ export async function main(host: Host) {
         const server = serve({ key: parseKey(text), host: setting(o, 'host'), port, title }, ({ address, port }) => {
           saveKey(LOOPBACK, port, text)
           markServer(address, port, title, host)
-          tell({ ok: true, listening: `${address}:${port}`, title, key: text })
+          tell({ ok: true, listening: `${address}:${port}`, title })
         })
         server.on('error', (err: NodeJS.ErrnoException) => {
           tell({ ok: false, error: err.code === 'EADDRINUSE' ? TEXT.portInUse(port) : err.message })
@@ -181,7 +180,6 @@ export async function main(host: Host) {
           listening: `${running.host}:${running.port}`,
           title: running.title,
           pid: running.pid,
-          key: savedKey(LOOPBACK, running.port),
           addresses: networkAddresses(),
         }
         print({ ok: true, running: Boolean(running), machine, ...found })
