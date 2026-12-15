@@ -39,6 +39,12 @@ export const register: Register = on => {
     const said = e.args.trim()
 
     if (!said) {
+      // A toggle of the pane in sight: one behind another plugin's pane is opened as before, not closed unseen.
+      if ((await $.ui.panes()).some(pane => pane.id === PANE && pane.isShown)) {
+        await $.ui.close({ id: PANE })
+
+        return { text: T.paneClosed }
+      }
       await $.ui.open({ id: PANE, title: TITLE })
       unattended($, T.serverUnknown, checkServer($)) // opened or closed from another session meanwhile
 

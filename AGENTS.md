@@ -102,11 +102,12 @@ only `protocol.ts`; the CLI imports nothing of the mod.
 
 ### The mod
 
-- **Pane (`/colab`):** 3 views, step by step. **Entry** (not linked): paste an invitation, go back to a known server
-  (listed by name, kept across sessions) or open this machine's own. **Server** (linked, in no room): make a room, go
-  back to one left, paste an invitation, disconnect and, on one's own server, close it. **Room**: only the chat, with
-  who is in and whose Claude is at work (any turn of theirs while in the room: a room is for working together), copy
-  its invitation and leave, which leads to the server view. No web pages.
+- **Pane (`/colab`):** `/colab` with no text closes it while it shows, and opens it otherwise. 3 views, step by
+  step. **Entry** (not linked): paste an invitation, go back to a known server (listed by name, kept across sessions)
+  or open this machine's own. **Server** (linked, in no room): make a room, go back to one left, paste an invitation,
+  disconnect and, on one's own server, close it. **Room**: only the chat, with who is in and whose Claude is at work
+  (any turn of theirs while in the room: a room is for working together), copy its invitation and leave, which leads
+  to the server view. No web pages.
 - **Rooms by invitation:** a room is its secret, random code, which identifies it everywhere (going in, going back,
   the chat); its number is only for people to read. Only who has the code gets in, and each connection sees only its
   room. The invitation (what it joins: `README.md`, Concepts) goes by another channel, never through the room. A room lasts as long as the server, empty too; after a restart, it is made again by its code.

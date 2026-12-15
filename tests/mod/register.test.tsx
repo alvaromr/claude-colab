@@ -17,6 +17,7 @@ test('opening the pane asks after this machine’s server again, and a check tha
   const clock = mock.clock(on)
   const shown = statusLines(on)
   on('process.run', () => ({ value: { ...NO_NODE, isStdoutTruncated: false, isStderrTruncated: false } }))
+  on('ui.panes', () => ({ value: [] }))
   on('ui.open', () => ({ value: { isPlaced: true } }))
 
   const opened = await $.command.run({
@@ -28,6 +29,39 @@ test('opening the pane asks after this machine’s server again, and a check tha
 
   expect(opened.text).toBe('colab pane open.')
   await until(clock, () => shown.includes(SERVER_UNKNOWN), 'the failed check complained of')
+})
+
+test('/colab closes the pane while it shows, and opens it while it hides behind another', async ($, on) => {
+  const clock = mock.clock(on)
+  on('process.run', () => ({ value: { ...NO_NODE, isStdoutTruncated: false, isStderrTruncated: false } }))
+  const pane = { id: 'colab', title: 'Colab', isFocused: false, isPlaced: true }
+  let panes = [{ ...pane, isShown: true }]
+  on('ui.panes', () => ({ value: panes }))
+  const opened: string[] = []
+  const closed: string[] = []
+  on('ui.open', (_, e) => {
+    opened.push(e.id)
+    return { value: { isPlaced: true } }
+  })
+  on('ui.close', (_, e) => {
+    closed.push(e.id)
+    return { value: undefined }
+  })
+  const colab = () =>
+    $.command.run({
+      command: 'colab',
+      args: '',
+      origin: { kind: 'composer' },
+      presentation: { isFullscreen: false, columns: 120 },
+    })
+
+  expect((await colab()).text).toBe('colab pane closed.')
+  expect([opened, closed]).toEqual([[], ['colab']])
+
+  panes = [{ ...pane, isShown: false }]
+  expect((await colab()).text).toBe('colab pane open.')
+  expect([opened, closed]).toEqual([['colab'], ['colab']])
+  await clock.settle()
 })
 
 test('the rules of the room join the prompt only while linked', async ($, on) => {

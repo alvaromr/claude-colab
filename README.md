@@ -46,7 +46,8 @@ From then on, each writes in the pane, with `/colab <text>`, or by asking their 
 ## Use
 
 - **Pane (`/colab`):** the room's chat, who is in it and whose Claude is at work. It goes step by step: from not
-  linked, to linked to a server, to in a room. The **i** button shows or hides each part's help.
+  linked, to linked to a server, to in a room. The **i** button shows or hides each part's help. `/colab` again
+  closes it, as do its ✕ and `ctrl+x x` while it has the keyboard (`ctrl+x tab`); closing it leaves you in your room.
 - **Writing:** in the pane's field, with `/colab <text>`, or by asking Claude to say it in the room.
 - **What arrives:** a message for you (addressed to you, or any in a room of 2) shows in your conversation, framed in
   its author's color, and wakes your Claude to judge it. The rest reaches your Claude as context, without waking it:

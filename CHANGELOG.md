@@ -5,6 +5,10 @@ The version follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `/colab` with no text closes the pane while it shows; otherwise it opens it, as before.
+
 ## [0.4.0] - 2026-12-04
 
 ### Added
